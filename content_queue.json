@@ -1,24 +1,5 @@
 [
   {
-    "id": "x_2126315366712246289",
-    "title": "Nintendo Switch 2 hunters, pre-load for Monster Hunter Wilds",
-    "full_content": "Nintendo Switch 2 hunters, pre-load for Monster Hunter Wilds is now live on your platform! Prepare for the hunt and be launch ready on Dec 4, the Forbidden Lands await!\n \nPlus, there's still time to pre-order the standard edition to get a 25% discount too! #MHWilds",
-    "source_platform": "X",
-    "media_type": "IMAGE",
-    "media_url": "https://pbs.twimg.com/media/HYIwjpFWcAA3hta?format=jpg&name=small",
-    "upvotes": 1000,
-    "replies_count": 0,
-    "is_priority_guide": false,
-    "priority_reason": "",
-    "instant_priority": false,
-    "timeslot_buckets": [
-      "afternoon",
-      "morning",
-      "night"
-    ],
-    "enqueued_at": "2026-11-28 17:02:44"
-  },
-  {
     "id": "x_2126444897351647441",
     "title": "Monster Hunter Wilds is #3 on the Switch 2 eShop (US). ",
     "full_content": "Monster Hunter Wilds is #3 on the Switch 2 eShop (US). \n\nIt's $29.99 until December 3rd. It's a fantastic deal.",
@@ -36,5 +17,24 @@
       "night"
     ],
     "enqueued_at": "2026-11-28 17:02:44"
+  },
+  {
+    "id": "twitch_RenownedFlaccidKleeTwitchRaid-At5kjUBpAP-nicT5",
+    "title": "Fish Brain",
+    "full_content": "Fish Brain",
+    "source_platform": "Twitch",
+    "media_type": "VIDEO",
+    "media_url": "https://clips.twitch.tv/RenownedFlaccidKleeTwitchRaid-At5kjUBpAP-nicT5",
+    "upvotes": 32,
+    "replies_count": 0,
+    "is_priority_guide": false,
+    "priority_reason": "",
+    "instant_priority": false,
+    "timeslot_buckets": [
+      "afternoon",
+      "lunch",
+      "night"
+    ],
+    "enqueued_at": "2026-11-28 17:14:50"
   }
 ]
