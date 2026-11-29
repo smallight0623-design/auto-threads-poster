@@ -2758,5 +2758,33 @@
     "error": null,
     "id": "cmt_20261129030340_488",
     "created_at": "2026-11-29 03:03:40"
+  },
+  {
+    "post_url": "https://www.threads.net/@leijoalion/post/DGVYo8OPuKY",
+    "author": "leijoalion",
+    "keyword": "MHWilds",
+    "post_snippet": "leijoalion\nMH Wilds\n02/21/25\n這樣的挑戰有人辦的到嗎?\nMHWilds  \nTranslate\n \n1\n/\n2\n16\n26\n4",
+    "comment_text": "這隻真的有夠躁，當初拓荒也是死到快哭出來。後來索性直接去DC群抓幾個在線老獵人語音開幹，有人幫拉仇恨跟喊眠真的穩很多，不用一個人在那邊坐牢，打不過直接丟球求救最快啦！",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "極限挑戰卡關求突破",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129040257_191",
+    "created_at": "2026-11-29 04:02:57"
+  },
+  {
+    "post_url": "https://www.threads.net/@leochang0301/post/DgPsXC6o_4p",
+    "author": "leochang0301",
+    "keyword": "魔物獵人",
+    "post_snippet": "leochang0301\n1d\n原來威力旺卡也玩魔物獵人⋯⋯  \nTranslate\n4",
+    "comment_text": "巧克力工廠倒閉是因為他整天只想著刷素材吧",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129040341_466",
+    "created_at": "2026-11-29 04:03:41"
   }
 ]
