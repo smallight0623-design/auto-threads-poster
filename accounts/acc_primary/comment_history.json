@@ -2646,5 +2646,33 @@
     "error": null,
     "id": "cmt_20261128080346_125",
     "created_at": "2026-11-28 08:03:46"
+  },
+  {
+    "post_url": "https://www.threads.net/@mitsuki.mhr.2000/post/DgRrI2ngHBy",
+    "author": "mitsuki.mhr.2000",
+    "keyword": "MHWilds",
+    "post_snippet": "mitsuki.mhr.2000\n16h\nNov.2026📸\nHammer time! 🔨🔨🔨🤩\nStunning monsters is so satisfying😆✨\nNot gonna lie, the hammer is actua",
+    "comment_text": "一入坑就是賣肝的起點",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129000333_616",
+    "created_at": "2026-11-29 00:03:33"
+  },
+  {
+    "post_url": "https://www.threads.net/@hokcyf11/post/DgR63foIO48",
+    "author": "hokcyf11",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "hokcyf11\n魔物獵人\n14h\n有了這4條女，殺龍像切菜一樣  \nTranslate",
+    "comment_text": "這四個NPC砍得比我還快，我只是在後面撿素材的",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129000409_985",
+    "created_at": "2026-11-29 00:04:09"
   }
 ]
