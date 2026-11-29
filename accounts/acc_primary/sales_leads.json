@@ -698,5 +698,19 @@
     "error": null,
     "id": "lead_20261129050341_661",
     "created_at": "2026-11-29 05:03:41"
+  },
+  {
+    "post_url": "https://www.threads.net/@allen90039/post/DHTarspvacI",
+    "author": "allen90039",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "allen90039\n魔物獵人荒野\n03/17/25\n凡事問脆，魔物獵人 荒野的龍玉要怎麼取得呢？魔物獵人荒野  \nTranslate\n \n1\n/\n2\n10\n30\n1",
+    "comment_text": "龍玉刷上位雌火跟土砂龍那些比較快，記得吃飯出激運，或是部位破壞要做好做滿。如果野團一直貓的話，可以去DC找固定團一起農，比較不會坐牢，省得一直刷空氣。",
+    "is_sales_lead": true,
+    "intent_score": 5,
+    "pain_point": "不知稀有素材龍玉怎麼取得",
+    "status": "success",
+    "error": null,
+    "id": "lead_20261129060447_809",
+    "created_at": "2026-11-29 06:04:47"
   }
 ]
