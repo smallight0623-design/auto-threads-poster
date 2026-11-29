@@ -642,5 +642,33 @@
     "error": null,
     "id": "lead_20261129020316_443",
     "created_at": "2026-11-29 02:03:16"
+  },
+  {
+    "post_url": "https://www.threads.net/@riskyinart/post/DG7ubj-Pfkt",
+    "author": "riskyinart",
+    "keyword": "MHWilds",
+    "post_snippet": "riskyinart\nMH Wilds\n03/08/25\n跟朋友聊到這次 MHWilds 的組隊系統…截圖是我的感想，真心覺得是I人天敵\nstram好友還要先加連結拉進來才能加好友，但對I人來說邀人進連結真的超絕難🫠\n前兩集都是開房等人亂入",
+    "comment_text": "真滴懂！這次機真的一直連來連去有夠麻煩，而且還要先加連結真的社交恐懼症發作。後來都直接去 DC 找固定晚上一起開語音的車隊，有人報招或喊救命真的差超多，比較不會像自己打那麼孤單，加油啊！",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "I人組隊機制太難，無法隨意亂入",
+    "status": "success",
+    "error": null,
+    "id": "lead_20261129030304_294",
+    "created_at": "2026-11-29 03:03:04"
+  },
+  {
+    "post_url": "https://www.threads.net/@klaymonster1210/post/DW70nL0EuD_",
+    "author": "klaymonster1210",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "klaymonster1210\n04/10/26\n看魔物獵人荒野評論滿慘的\n官方推特上的日本鄉民也毫不留情的酸\n不過作為我第一款魔物獵人入門 我覺得還可以ㄚ\n以前都只有玩Fromsoftware的遊戲\n打纏蛙打的頭破血流\n後來逐漸熟悉\n除了",
+    "comment_text": "FS系轉過來打纏蛙打到頭破血流很正常啦，邏輯完全不同。你能用大劍跟斬斧把歷戰煌雷打到有來有往，時數還破200小，已經是合格的老獵人了！效能優化確實是硬傷，卡頓真的會降發育。如果後面有回鍋想找人一起清怪，我跟幾個固定咖晚上都會在 DC 語音開黑，不用去野團跟人坐牢，隨時歡迎加減打。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "遊戲效能不佳導致流失",
+    "status": "success",
+    "error": null,
+    "id": "lead_20261129030340_255",
+    "created_at": "2026-11-29 03:03:40"
   }
 ]
