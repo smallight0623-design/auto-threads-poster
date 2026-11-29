@@ -2674,5 +2674,33 @@
     "error": null,
     "id": "cmt_20261129000409_985",
     "created_at": "2026-11-29 00:04:09"
+  },
+  {
+    "post_url": "https://www.threads.net/@niyakiuh/post/DHF5Eo-yJjx",
+    "author": "niyakiuh",
+    "keyword": "MHWilds",
+    "post_snippet": "niyakiuh\nMH Wilds\n03/12/25\n偉大嘅脆，想問下，以MHWilds嚟講，ipad remote play同PS Portal比較，邊個好啲？\nMHWilds  \nTranslate\n3",
+    "comment_text": "以 Wilds 這種節奏快的動作，iPad 接手把延遲體感會比 Portal 好一點點，螢幕也大很多。不過 Portal 拿了就玩是真的爽。\n如果常打到深夜怕孤單，我們晚上 DC 群都直接開滿編語音房連線，有人幫坦或報招真的舒服很多，不嫌棄的話可以一起來聊配裝。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "猶豫用iPad或PS Portal遠端玩",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129010338_148",
+    "created_at": "2026-11-29 01:03:38"
+  },
+  {
+    "post_url": "https://www.threads.net/@ken_hsu6303/post/DHp28-iSTbx",
+    "author": "ken_hsu6303",
+    "keyword": "MHWilds",
+    "post_snippet": "ken_hsu6303\nMH Wilds\n03/26/25\n看到MHWilds 第一波更新只多了泡狐龍\n玩過2g跟世界冰原的獵人還是覺得不夠啊\n列了一下私心希望回歸的幾隻魔物\n霸龍、崩龍（崩霸一定要一起的吧！）\n角龍（可以角力結果沒角龍）\n",
+    "comment_text": "老獵人要的不是更新，是直接原地退休去新大陸養老",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "希望回歸的經典魔物還不夠多",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129010405_620",
+    "created_at": "2026-11-29 01:04:05"
   }
 ]
