@@ -2828,5 +2828,33 @@
     "error": null,
     "id": "cmt_20261129060447_652",
     "created_at": "2026-11-29 06:04:47"
+  },
+  {
+    "post_url": "https://www.threads.net/@xenliao_daily/post/DgUNcAcko_j",
+    "author": "xenliao_daily",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "xenliao_daily\n21m\n最近剛開始打魔物荒野\n發現這遊戲真的不用手把玩不行\n鍵盤完全沒有手感\n不用說遊戲自帶的震動回饋\n現在先跟朋友借了ps5手把玩整體體驗不錯\n害我又想回鍋apex 用手把打看看了\n看了很多人推薦這個牌子\n希望",
+    "comment_text": "一入坑就是賣肝的起點",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "鍵盤沒手感正在考慮入手手把",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129070303_923",
+    "created_at": "2026-11-29 07:03:03"
+  },
+  {
+    "post_url": "https://www.threads.net/@cthulsu_su_715/post/DB0gULVSZY6",
+    "author": "cthulsu_su_715",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "cthulsu_su_715\n11/01/24\n今天去網咖打魔物獵人荒野，全場爆滿，我只能站著等位置。\n看到一個聲音很好聽又露奶的女生在打煌雷龍，\n好像玩的不是很好一直被隊友罵，最後輸了，她直接崩潰。\n我當時特別興奮，機會終於來了，我去買了",
+    "comment_text": "難怪煌雷龍打不過，因為太刀俠都在後面等著上紅刃",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無（純屬網路梗文與幻想創作）",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129070333_374",
+    "created_at": "2026-11-29 07:03:33"
   }
 ]
