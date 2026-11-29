@@ -2702,5 +2702,33 @@
     "error": null,
     "id": "cmt_20261129010405_620",
     "created_at": "2026-11-29 01:04:05"
+  },
+  {
+    "post_url": "https://www.threads.net/@theykillmymeowmeow/post/DgSkZSXkwp3",
+    "author": "theykillmymeowmeow",
+    "keyword": "MHWilds",
+    "post_snippet": "theykillmymeowmeow\n10h\n標題也能跳。。。  \nTranslate\n4",
+    "comment_text": "笑死，伺服器連線真的是最大魔王。我昨天在標題畫面卡半小時進不去，還以為家裡網路出事。後來乾脆直接去DC群找人語音打屁，跟朋友邊幹譙邊等修復，才發現大家都一樣慘，真的不用自己一個人坐牢。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "標題也會跳出連線錯誤",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129020316_810",
+    "created_at": "2026-11-29 02:03:16"
+  },
+  {
+    "post_url": "https://www.threads.net/@tseng199605/post/DgSg4kxkmBw",
+    "author": "tseng199605",
+    "keyword": "魔物獵人",
+    "post_snippet": "tseng199605\n仙台 Parco\n11h\n我在仙台PARCO 卡普空買了一盒魔物獵人的盲盒\n抽到鷺鷹龍，但多了一隻疑似鎖刃龍的尾巴\n想問是我的鷺鷹龍成功斷鎖刃龍的尾了嗎\n抱歉了抽到沒有尾巴的鎖刃龍的獵人🤣🤣  \nTranslate\n",
+    "comment_text": "這是隱藏版部位破壞獎勵，建議直接素材化",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "盲盒抽到瑕疵品（多一條尾巴）",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261129020356_623",
+    "created_at": "2026-11-29 02:03:56"
   }
 ]

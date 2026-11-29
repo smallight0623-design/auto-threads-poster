@@ -628,5 +628,19 @@
     "error": null,
     "id": "lead_20261129010338_105",
     "created_at": "2026-11-29 01:03:38"
+  },
+  {
+    "post_url": "https://www.threads.net/@theykillmymeowmeow/post/DgSkZSXkwp3",
+    "author": "theykillmymeowmeow",
+    "keyword": "MHWilds",
+    "post_snippet": "theykillmymeowmeow\n10h\n標題也能跳。。。  \nTranslate\n4",
+    "comment_text": "笑死，伺服器連線真的是最大魔王。我昨天在標題畫面卡半小時進不去，還以為家裡網路出事。後來乾脆直接去DC群找人語音打屁，跟朋友邊幹譙邊等修復，才發現大家都一樣慘，真的不用自己一個人坐牢。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "標題也會跳出連線錯誤",
+    "status": "success",
+    "error": null,
+    "id": "lead_20261129020316_443",
+    "created_at": "2026-11-29 02:03:16"
   }
 ]
