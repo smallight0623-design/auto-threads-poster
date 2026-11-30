@@ -3150,5 +3150,33 @@
     "error": "輸入框未如期顯現",
     "id": "cmt_20261130130253_141",
     "created_at": "2026-11-30 13:02:53"
+  },
+  {
+    "post_url": "https://www.threads.net/@cass.nsr/post/DfKuqC6HylU",
+    "author": "cass.nsr",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "cass.nsr\n魔物獵人\n10/31/26\nDear 土砂龍先生\n到底弱🔥還是弱💧啊\n你的弱點報告搞得我好亂  \nTranslate\n243\n95\n56",
+    "comment_text": "笑死，土砂龍這傢伙從本傳到荒野每次都讓人精神錯亂。其實牠平常狀態弱火，但只要泥巴被水洗掉、露出原皮之後就改弱水啦！老玩家以前都直接拿物理大棒槌砸過去比較快。如果每次查圖鑑看到頭痛，乾脆晚上來 DC 語音群直接抓幾個老獵人開房帶你虐牠，大家一起吐槽比較不會坐牢啦。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "土砂龍弱點屬性搞不清楚",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261130140322_102",
+    "created_at": "2026-11-30 14:03:22"
+  },
+  {
+    "post_url": "https://www.threads.net/@yuze_lu_0801/post/DgMr2uBDlep",
+    "author": "yuze_lu_0801",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "yuze_lu_0801\n魔物獵人荒野\n4d\n我謝謝你歐卡普空==  \nTranslate\n16\n10\n1\n1",
+    "comment_text": "笑死，卡普空這代有些判定跟血量真的是讓人氣到中風，尤其是刷不出寶玉的時候更絕望。後來我都乾脆抓DC認識的幾個老獵人晚上直接開房語音圍毆，有人喊「注意！大招來了」真的差超多，不用自己一個人在那邊坐牢。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "遊戲體驗不佳或遇到挫折",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261130140343_864",
+    "created_at": "2026-11-30 14:03:43"
   }
 ]
