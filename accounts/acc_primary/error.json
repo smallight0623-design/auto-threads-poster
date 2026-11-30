@@ -1,6 +1,6 @@
 {
   "status": "FAILED",
-  "timestamp": "2026-11-30 08:02:31",
+  "timestamp": "2026-11-30 09:02:26",
   "failed_step": "Playwright 自動發布階段 (Threads Publisher)",
   "error_message": "在 Threads 首頁找不到可見的發文入口按鈕，可能頁面尚未完全載入或 Cookie 已失效。",
   "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/auto-threads-poster/auto-threads-poster/main.py\", line 270, in _run_for_account_internal\n    await post_to_threads(main_text, media_path, session_file=session_path, comment_text=comment_text)\n  File \"/home/runner/work/auto-threads-poster/auto-threads-poster/threads_playwright.py\", line 96, in post_to_threads\n    raise Exception(\"在 Threads 首頁找不到可見的發文入口按鈕，可能頁面尚未完全載入或 Cookie 已失效。\")\nException: 在 Threads 首頁找不到可見的發文入口按鈕，可能頁面尚未完全載入或 Cookie 已失效。\n"
