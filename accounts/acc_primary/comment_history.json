@@ -3220,5 +3220,33 @@
     "error": "輸入框未如期顯現",
     "id": "cmt_20261130170518_648",
     "created_at": "2026-11-30 17:05:18"
+  },
+  {
+    "post_url": "https://www.threads.net/@hiori_yo1225/post/DdIzK0llPfw",
+    "author": "hiori_yo1225",
+    "keyword": "魔物獵人",
+    "post_snippet": "hiori_yo1225\n魔物獵人\n09/10/26\n滅滅子是魔物獵人裡最可愛的存在\n不接受反駁  \nTranslate\n393\n34\n13\n58",
+    "comment_text": "尖刺拔掉直接變大型貓貓，這很合理不接受反駁",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261130190311_472",
+    "created_at": "2026-11-30 19:03:11"
+  },
+  {
+    "post_url": "https://www.threads.net/@0simplylife0/post/DgOrGOxEtBF",
+    "author": "0simplylife0",
+    "keyword": "魔物獵人",
+    "post_snippet": "0simplylife0\n遊戲日常\n3d\n魔物獵人 旅人\n大團長 緋亞入手  \nTranslate\n40\n16\n2",
+    "comment_text": "大團長都入手了，你的請假單是不是也該拿出來了？",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261130190326_416",
+    "created_at": "2026-11-30 19:03:26"
   }
 ]
