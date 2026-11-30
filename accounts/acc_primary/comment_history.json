@@ -3080,5 +3080,61 @@
     "error": "輸入框未如期顯現",
     "id": "cmt_20261130090822_696",
     "created_at": "2026-11-30 09:08:22"
+  },
+  {
+    "post_url": "https://www.threads.net/@nuser670/post/DbS9yQaiQfy",
+    "author": "nuser670",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "nuser670\n魔物獵人荒野\n07/27/26\n484只剩我在玩荒野ㄌ\n居合真ㄉ好爽  \nTranslate\n280\n51\n22",
+    "comment_text": "真的！荒野這版居合判定超爽，叮到那一刻多巴胺直接炸裂，完全懂孤單的感覺。\n我自己也是打到快自閉才去DC群抓人，每天晚上都有語音房一起刷，有人報招真的差超多，不用自己在那邊坐牢，加減打比較不孤單啦！",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "身邊沒朋友玩，覺得孤單",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261130100317_262",
+    "created_at": "2026-11-30 10:03:17"
+  },
+  {
+    "post_url": "https://www.threads.net/@c.tzu_._y/post/Df80BRoj57K",
+    "author": "c.tzu_._y",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "c.tzu_._y\n魔物獵人荒野\n11/19/26\n想問現在還有人玩荒野嗎\n目前為止都只跟身邊的人玩\n想+社團或+好友\n查到的都是去年的不知道還能不能加_(:ｪ」∠)_\n附上獵人證明（？\nID先碼掉怕有人亂加（´・ω・｀）  \nTransl",
+    "comment_text": "拍謝 ID 碼掉笑死，怕爆🤣\n其實現在野團真的蠻常坐牢的，尤其上位有些王沒溝通會打到懷疑人生。我自己後來都固定跟幾個晚上開房的朋友打，有人報招真的穩很多。不嫌棄的話可以一起，要找配裝或討論也可以直接私我啦！",
+    "is_sales_lead": true,
+    "intent_score": 5,
+    "pain_point": "想找隊友卻怕遇到亂加，找不到活絡社團",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261130100336_580",
+    "created_at": "2026-11-30 10:03:36"
+  },
+  {
+    "post_url": "https://www.threads.net/@jiajing.zhu/post/DHU4TczJEST",
+    "author": "jiajing.zhu",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "jiajing.zhu\n魔物獵人荒野\n03/17/25\n魔物獵人荒野\nUI超爛，做的人到底有沒有自己開過遊戲？\n箱子就不能放在帳篷外面嗎到底為什麼要玩家一直進出帳篷？\n魔物種類太少，既然要搞季節變化為什麼不做多一點魔物在不同季節出沒？\n武器",
+    "comment_text": "箱子位置真的反人類，每次整補都要進帳篷讀取有夠煩。武器系統拔掉翔蟲技後確實變單調，集中模式打大型怪還常常砍歪。\n後來我都直接找 DC 穩固車隊一起打，晚上有人報招幫忙清素材順暢很多，少走很多單刷坐牢的路。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "UI操作繁瑣、內容不足及武器單調",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261130100352_401",
+    "created_at": "2026-11-30 10:03:52"
+  },
+  {
+    "post_url": "https://www.threads.net/@ujb__vp/post/DPQlKbrjq6J",
+    "author": "ujb__vp",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "ujb__vp\n魔物獵人荒野\n10/01/25\n啊啊啊～歐米茄服裝😚  \nTranslate\n1K\n24\n27\n548",
+    "comment_text": "明明大劍比較強 但這代的歐米茄真的太無腦",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261130100406_180",
+    "created_at": "2026-11-30 10:04:06"
   }
 ]
