@@ -1,6 +1,6 @@
 {
   "state": "FAILED",
   "step": "AI 翻譯階段 (AI Brain Proxy)",
-  "message": "執行失敗: AI 中轉站請求失敗 [HTTP 429]: {\"error\":{\"message\":\"Current group upstream load is saturated, please try again later (request id: 20261201170246964136325THnnS5Eo)\",\"type\":\"new_api_error\"}}",
-  "timestamp": "2026-12-01 09:02:46"
+  "message": "執行失敗: AI 中轉站請求失敗 [HTTP 429]: {\"error\":{\"message\":\"Current group upstream load is saturated, please try again later (request id: 20261201180218919728116n3vY4svL)\",\"type\":\"new_api_error\"}}",
+  "timestamp": "2026-12-01 10:02:18"
 }
