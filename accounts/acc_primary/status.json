@@ -1,6 +1,6 @@
 {
-  "state": "SUCCESS",
-  "step": "完成",
-  "message": "素材庫與當前候選均無可用素材，等待下一次巡航。",
-  "timestamp": "2026-12-01 17:02:56"
+  "state": "FAILED",
+  "step": "AI 翻譯階段 (AI Brain Proxy)",
+  "message": "執行失敗: AI 中轉站請求失敗 [HTTP 429]: {\"error\":{\"message\":\"Current group upstream load is saturated, please try again later (request id: 20261202021539482857115VXkiFUls)\",\"type\":\"new_api_error\"}}",
+  "timestamp": "2026-12-01 18:15:39"
 }
