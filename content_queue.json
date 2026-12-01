@@ -1,24 +1,5 @@
 [
   {
-    "id": "x_2127810041587572983",
-    "title": "3 days to go until Monster Hunter Wilds launches on Nintendo",
-    "full_content": "3 days to go until Monster Hunter Wilds launches on Nintendo Switch 2 and you can #HuntAnywhere!\n \nThere's still time to get your pre-order in to save 25% off the price of the standard edition, you can also try the free demo too!",
-    "source_platform": "X",
-    "media_type": "IMAGE",
-    "media_url": "https://pbs.twimg.com/media/HYd_9HsXEAAFSuk?format=jpg&name=small",
-    "upvotes": 732,
-    "replies_count": 0,
-    "is_priority_guide": false,
-    "priority_reason": "",
-    "instant_priority": false,
-    "timeslot_buckets": [
-      "afternoon",
-      "morning",
-      "night"
-    ],
-    "enqueued_at": "2026-12-01 18:15:39"
-  },
-  {
     "id": "twitch_ZanyLaconicMagpieWoofer-cd8WtE7C7QjDC5bQ",
     "title": "cuando vas perdiendo en FIFA",
     "full_content": "cuando vas perdiendo en FIFA",
@@ -36,5 +17,24 @@
       "night"
     ],
     "enqueued_at": "2026-12-01 18:15:39"
+  },
+  {
+    "id": "twitch_BlueEasyMangetoutHeyGuys-uTLtt7cODiqbjlbf",
+    "title": "clipped by DatSaltyGuy",
+    "full_content": "clipped by DatSaltyGuy",
+    "source_platform": "Twitch",
+    "media_type": "VIDEO",
+    "media_url": "https://clips.twitch.tv/BlueEasyMangetoutHeyGuys-uTLtt7cODiqbjlbf",
+    "upvotes": 40,
+    "replies_count": 0,
+    "is_priority_guide": false,
+    "priority_reason": "",
+    "instant_priority": false,
+    "timeslot_buckets": [
+      "afternoon",
+      "lunch",
+      "night"
+    ],
+    "enqueued_at": "2026-12-01 19:02:22"
   }
 ]
