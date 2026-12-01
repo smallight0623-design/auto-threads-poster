@@ -1,7 +1,7 @@
 {
   "status": "FAILED",
-  "timestamp": "2026-12-01 12:02:17",
+  "timestamp": "2026-12-01 13:02:41",
   "failed_step": "AI 翻譯階段 (AI Brain Proxy)",
-  "error_message": "AI 中轉站請求失敗 [HTTP 429]: {\"error\":{\"message\":\"Current group upstream load is saturated, please try again later (request id: 20261201200217398342732CTu5pBj2)\",\"type\":\"new_api_error\"}}",
-  "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/auto-threads-poster/auto-threads-poster/main.py\", line 245, in _run_for_account_internal\n    localized_text = call_ai_proxy(raw_text, ai_config)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/auto-threads-poster/auto-threads-poster/ai_engine.py\", line 123, in call_ai_proxy\n    raise Exception(f\"AI 中轉站請求失敗 [HTTP {res.status_code}]: {res.text}\")\nException: AI 中轉站請求失敗 [HTTP 429]: {\"error\":{\"message\":\"Current group upstream load is saturated, please try again later (request id: 20261201200217398342732CTu5pBj2)\",\"type\":\"new_api_error\"}}\n"
+  "error_message": "AI 中轉站請求失敗 [HTTP 429]: {\"error\":{\"message\":\"The request rate limit has been reached. Please try again later. (request id: 20261201210238224866534PJt0zr4j)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"\"}}",
+  "traceback": "Traceback (most recent call last):\n  File \"/home/runner/work/auto-threads-poster/auto-threads-poster/main.py\", line 245, in _run_for_account_internal\n    localized_text = call_ai_proxy(raw_text, ai_config)\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/runner/work/auto-threads-poster/auto-threads-poster/ai_engine.py\", line 123, in call_ai_proxy\n    raise Exception(f\"AI 中轉站請求失敗 [HTTP {res.status_code}]: {res.text}\")\nException: AI 中轉站請求失敗 [HTTP 429]: {\"error\":{\"message\":\"The request rate limit has been reached. Please try again later. (request id: 20261201210238224866534PJt0zr4j)\",\"type\":\"new_api_error\",\"param\":\"\",\"code\":\"\"}}\n"
 }
