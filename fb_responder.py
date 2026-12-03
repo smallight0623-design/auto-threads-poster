@@ -515,6 +515,12 @@ async def run_fb_commerce_cycle(acc_id: str) -> dict:
                     "variant_text": post_text,
                     "slot_index": slot_idx
                 })
+            elif posted_group_res.get("needs_participant_approval"):
+                jstate = _load_state(acc_id, "fb_join_history.json", {"joined": [], "pending_or_manual": [], "last_join_ts": 0})
+                jstate["joined"] = [g for g in jstate.get("joined", []) if g != target_group]
+                if target_group not in jstate.setdefault("pending_or_manual", []):
+                    jstate["pending_or_manual"].append(target_group)
+                _save_state(acc_id, "fb_join_history.json", jstate)
         except Exception as fe:
             print(f"⚠️ [FB 社團排程發文] 執行失敗: {fe}")
 

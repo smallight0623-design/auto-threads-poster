@@ -247,14 +247,38 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
         except Exception:
             await page.wait_for_timeout(4000)
 
-        # 嘗試重新整理並抓取最新一篇屬於我方文案片段的貼文 permalink
+        await page.wait_for_timeout(2000)
+        gate_text = await page.evaluate(r'''() => {
+            const ds = Array.from(document.querySelectorAll('div[role="dialog"]'));
+            for (const d of ds) {
+                const t = (d.innerText || '').trim();
+                if (/Pertanyaan Partisipasi|Participant questions|參與者問題|Setujui aturan|同意社團規則|Belum Menyetujui Aturan/i.test(t)) {
+                    return t.slice(0, 200);
+                }
+            }
+            return '';
+        }''')
+        if gate_text:
+            print(f"⚠️ [FB 社團發文] 該社團跳出參與者問答/規則同意視窗，貼文尚未公開送出: {group_url}")
+            await browser.close()
+            return {
+                "success": False,
+                "needs_participant_approval": True,
+                "error": "社團要求先完成參與者問答/同意社團規則審核，貼文未公開送出",
+                "group_url": group_url,
+            }
+
+        # 嘗試抓取最新一篇屬於我方文案片段的貼文 permalink
         permalink = group_url
         try:
-            await page.wait_for_timeout(3000)
+            await page.wait_for_timeout(2500)
             snippet = text.splitlines()[0][:18]
             found_link = await page.evaluate(r'''(snip) => {
-                const arts = Array.from(document.querySelectorAll('div[role="article"]'));
-                for (const a of arts) {
+                const feed = document.querySelector('div[role="feed"]');
+                const cards = feed
+                    ? Array.from(feed.children)
+                    : Array.from(document.querySelectorAll('div[role="article"]'));
+                for (const a of cards) {
                     if ((a.innerText || '').includes(snip)) {
                         const lnk = a.querySelector('a[href*="/posts/"], a[href*="/permalink/"]');
                         if (lnk && lnk.href) return lnk.href.split('?')[0];
