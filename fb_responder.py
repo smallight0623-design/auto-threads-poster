@@ -305,20 +305,28 @@ async def patrol_fb_groups_playwright(
                         print("⚠️ [FB 社團海巡] Session 已導向登入頁，請更新本地 facebook_session.json。")
                         break
 
-                    await page.mouse.wheel(0, 900)
-                    await asyncio.sleep(2)
+                    for _ in range(3):
+                        await page.mouse.wheel(0, 1200)
+                        await asyncio.sleep(2.0)
 
                     posts = await page.evaluate(r'''() => {
                         const out = [];
                         const seenLinks = new Set();
-                        const articles = Array.from(document.querySelectorAll('div[role="feed"] div[role="article"], div[role="article"]'));
-                        for (const art of articles) {
-                            const linkEl = art.querySelector('a[href*="/posts/"], a[href*="/permalink/"]');
+                        const feed = document.querySelector('div[role="feed"]');
+                        const containers = feed
+                            ? Array.from(feed.children)
+                            : Array.from(document.querySelectorAll('div[role="article"]'));
+                        for (const card of containers) {
+                            const linkEl = card.querySelector('a[href*="/posts/"], a[href*="/permalink/"]');
                             if (!linkEl) continue;
                             const rawHref = (linkEl.href || '').split('?')[0];
                             if (!rawHref || seenLinks.has(rawHref)) continue;
-                            const txt = (art.innerText || '').replace(/\s+/g, ' ').trim();
-                            if (txt.length < 18 || txt.length > 1800) continue;
+                            const parts = Array.from(card.querySelectorAll('div[dir="auto"], span[dir="auto"]'))
+                                .map(e => (e.innerText || '').trim())
+                                .filter(t => t && t.length >= 4 && !/[\u034f\u200b]/.test(t) && !/^Facebook(\s+Facebook)*$/.test(t));
+                            const uniq = Array.from(new Set(parts)).slice(0, 10);
+                            const txt = uniq.join('\n').replace(/\s+/g, ' ').trim();
+                            if (txt.length < 10 || txt.length > 1800) continue;
                             seenLinks.add(rawHref);
                             out.push({ permalink: rawHref, text: txt });
                             if (out.length >= 8) break;
