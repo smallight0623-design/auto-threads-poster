@@ -12,6 +12,12 @@ if sys.platform == "win32":
     except Exception:
         pass
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception:
+    pass
+
 from reddit_scraper import fetch_top_reddit_posts
 from threads_scraper import fetch_top_threads_posts
 from x_scraper import fetch_top_x_tweets
