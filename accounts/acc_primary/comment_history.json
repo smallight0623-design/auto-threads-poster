@@ -3318,5 +3318,33 @@
     "error": "輸入框未如期顯現",
     "id": "cmt_20261203100639_167",
     "created_at": "2026-12-03 10:06:39"
+  },
+  {
+    "post_url": "https://www.threads.net/@iceyu0505/post/DHgorocypKy",
+    "author": "iceyu0505",
+    "keyword": "MHWilds",
+    "post_snippet": "iceyu0505\nMH Wilds\n03/22/25\n：凍峰龍開大了，快拉冰柱\n什麼冰柱，沒有在閃躲的！\n身為一個太刀俠，看我直接斬斷大招！  \nTranslate\n631\n44\n19\n293",
+    "comment_text": "這我，下一秒準備吃滿傷害回家吃貓飯。",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203120116_891",
+    "created_at": "2026-12-03 12:01:16"
+  },
+  {
+    "post_url": "https://www.threads.net/@zyvarok/post/DdYlooekTV7",
+    "author": "zyvarok",
+    "keyword": "MHWilds",
+    "post_snippet": "zyvarok\n09/17/26\n機砲(helldivers2) 跟 蟲棍(mhwilds/ascendance)\n都長長一根\n都要多帶一個東西\n都可以造成很多次傷害(飛天螺旋/高射炮破片跟爆炸）\n都在罰站\n都被玩家群體稱作完美武器\n沒有同",
+    "comment_text": "打完這套連段，我的腰椎也是完美骨折。",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "武器都在罰站",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203120151_641",
+    "created_at": "2026-12-03 12:01:51"
   }
 ]
