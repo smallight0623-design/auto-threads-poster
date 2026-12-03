@@ -171,6 +171,23 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
         page = await context.new_page()
         await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
 
+        captured_permalink = {"url": ""}
+
+        async def _capture_story_url(resp):
+            if "graphql" not in resp.url:
+                return
+            try:
+                body = await resp.text()
+                if '"story_create"' in body and '"url":"http' in body:
+                    import re
+                    m = re.search(r'"story"\s*:\s*\{[^}]*"url"\s*:\s*"(https:[^"]+)"', body)
+                    if m:
+                        captured_permalink["url"] = m.group(1).replace("\\/", "/").split("?")[0]
+            except Exception:
+                pass
+
+        page.on("response", _capture_story_url)
+
         print(f"📡 [FB 社團發文] 正在載入指定社團: {group_url}")
         await page.goto(group_url, wait_until="domcontentloaded", timeout=30000)
         await page.wait_for_timeout(3500)
@@ -235,10 +252,9 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
             await page.wait_for_timeout(5000)
 
         submit_btn = dialog.locator(
-            "div[aria-label='發佈'][role='button'], div[aria-label='發布'][role='button'], div[aria-label='Post'][role='button'], "
-            "div[aria-label='Posting'][role='button'], div[aria-label='Kirim'][role='button'], "
-            "div[role='button']:has-text('發佈'), div[role='button']:has-text('發布'), div[role='button']:has-text('Post'), "
-            "div[role='button']:has-text('Posting')"
+            "div[aria-label='發佈'][role='button'], div[aria-label='發布'][role='button'], "
+            "div[aria-label='Post'][role='button'], div[aria-label='Posting'][role='button'], "
+            "div[aria-label='Kirim'][role='button']"
         ).first
         await submit_btn.wait_for(state="visible", timeout=10000)
         for _ in range(10):
@@ -251,6 +267,11 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
             await dialog.wait_for(state="hidden", timeout=25000)
         except Exception:
             await page.wait_for_timeout(4000)
+
+        if await dialog.is_visible():
+            print(f"⚠️ [FB 社團發文] 點擊發佈後對話框仍未關閉，取消回報成功: {group_url}")
+            await browser.close()
+            return {"success": False, "error": "發文對話框未關閉，貼文尚未送出", "group_url": group_url}
 
         await page.wait_for_timeout(2000)
         gate_text = await page.evaluate(r'''() => {
@@ -273,28 +294,29 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
                 "group_url": group_url,
             }
 
-        # 嘗試抓取最新一篇屬於我方文案片段的貼文 permalink
-        permalink = group_url
-        try:
-            await page.wait_for_timeout(2500)
-            snippet = text.splitlines()[0][:18]
-            found_link = await page.evaluate(r'''(snip) => {
-                const feed = document.querySelector('div[role="feed"]');
-                const cards = feed
-                    ? Array.from(feed.children)
-                    : Array.from(document.querySelectorAll('div[role="article"]'));
-                for (const a of cards) {
-                    if ((a.innerText || '').includes(snip)) {
-                        const lnk = a.querySelector('a[href*="/posts/"], a[href*="/permalink/"]');
-                        if (lnk && lnk.href) return lnk.href.split('?')[0];
+        # 優先採用 GraphQL story_create 回傳的真實 permalink，其次由頁面 DOM 擷取
+        permalink = captured_permalink.get("url") or group_url
+        if permalink == group_url:
+            try:
+                await page.wait_for_timeout(2500)
+                snippet = text.splitlines()[0][:18]
+                found_link = await page.evaluate(r'''(snip) => {
+                    const feed = document.querySelector('div[role="feed"]');
+                    const cards = feed
+                        ? Array.from(feed.children)
+                        : Array.from(document.querySelectorAll('div[role="article"]'));
+                    for (const a of cards) {
+                        if ((a.innerText || '').includes(snip)) {
+                            const lnk = a.querySelector('a[href*="/posts/"], a[href*="/permalink/"]');
+                            if (lnk && lnk.href) return lnk.href.split('?')[0];
+                        }
                     }
-                }
-                return '';
-            }''', snippet)
-            if found_link:
-                permalink = found_link
-        except Exception:
-            pass
+                    return '';
+                }''', snippet)
+                if found_link:
+                    permalink = found_link
+            except Exception:
+                pass
 
         print(f"🎉 [FB 社團發文] 成功發布至社團！貼文連結: {permalink}")
         await browser.close()
