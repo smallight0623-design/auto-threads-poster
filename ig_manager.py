@@ -348,6 +348,8 @@ def run_ig_cycle(acc_id: str) -> dict:
                 "posted_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
             }
             _save_json_state(acc_id, "ig_posted_products.json", ig_posted_map)
+        else:
+            print(f"❌ [IG Manager] 商品 [{pid}] 發布失敗: {pub_res.get('error')}")
         break  # 每次巡航最多發布一篇商品，避免洗版
 
     # 2. 自動回覆 IG 貼文留言 & 私訊 DM

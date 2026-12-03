@@ -29,6 +29,9 @@ accounts/**/analytics.json
 *.jpg
 *.jpeg
 *.mp4
+!products/media/*.png
+!products/media/*.jpg
+!products/media/*.jpeg
 
 # Local test / debug scripts
 test_*.py
