@@ -396,7 +396,7 @@ def add_account_reflection(acc_id: str, reflection_data: dict):
 DEFAULT_GLOBAL = {
     "AI_BASE_URL": "https://api.relayrouter.ai/v1",
     "AI_API_KEY": "",
-    "AI_MODEL": "gemini-2.5-flash"
+    "AI_MODEL": "gemini-3.5-flash-lite"
 }
 
 def ensure_accounts_dir():

@@ -208,7 +208,7 @@ def distill_golden_insights_with_ai(discussions: list, home_feed_samples: list, 
 
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.relayrouter.ai/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = os.getenv("AI_MODEL") or config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = os.getenv("AI_MODEL") or config.get("AI_MODEL", "gemini-3.5-flash-lite")
 
     feed_block = "\n---\n".join(home_feed_samples[:10]) if home_feed_samples else "（無）"
     formatted_samples = []

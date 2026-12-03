@@ -25,7 +25,7 @@ def evaluate_lead_intent(post_text: str, game_name: str, config: dict) -> dict:
     """
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = config.get("AI_MODEL", "gemini-3.5-flash-lite")
 
     prompt = f"""
 你是一位深諳社群心理學的「AI 客戶意圖分析專家」。
@@ -115,7 +115,7 @@ def generate_stealth_chameleon_reply(
     """
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = config.get("AI_MODEL", "gemini-3.5-flash-lite")
 
     if not product_context:
         product_context = {

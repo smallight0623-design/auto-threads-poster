@@ -130,7 +130,7 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
         import fb_responder
         res = await fb_responder.run_fb_commerce_cycle(acc_id)
         if res.get("success"):
-            account_manager.update_account_status(acc_id, "FB 營運完成", f"社團發文={res.get('group_posted')}, 社團回文={res.get('group_comments_replied', 0)}", state="SUCCESS")
+            account_manager.update_account_status(acc_id, "FB 營運完成", f"社團發文={res.get('group_posted')}, 社團回文={res.get('group_comments_replied', 0)}, 社團海巡={res.get('group_patrol_commented', 0)}", state="SUCCESS")
         return True
 
     account_manager.update_account_status(acc_id, "初始化", f"正在檢查 {target_platform} Session 與工作台設定...")

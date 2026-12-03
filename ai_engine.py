@@ -21,12 +21,12 @@ def call_ai_proxy(original_text: str, config: dict) -> str:
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
     target_region = config.get("TARGET_REGION", "台灣 (繁體中文)")
     game_name = config.get("GAME_NAME", "遊戲")
-    primary_model = config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = config.get("AI_MODEL", "gemini-3.5-flash-lite")
     custom_tags = config.get("CUSTOM_TAGS", "").strip()
 
     # 候選模型重試清單
     candidate_models = [primary_model]
-    for fallback in ["gemini-2.5-flash", "gemini-3.8-flash", "gpt-4o-mini", "gemini-2.0-flash"]:
+    for fallback in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gpt-4o-mini", "gemini-2.0-flash"]:
         if fallback not in candidate_models:
             candidate_models.append(fallback)
 
@@ -200,7 +200,7 @@ def select_best_post_material(candidates: list, strategy_prompt: str, game_name:
 
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = config.get("AI_MODEL", "gemini-3.5-flash-lite")
 
     # 候選清單概況
     candidates_brief = []
@@ -301,7 +301,7 @@ def detect_future_events(raw_posts: list, game_name: str, config: dict) -> list:
 
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = config.get("AI_MODEL", "gemini-3.5-flash-lite")
 
     snippets = []
     for p in suspicious_posts[:5]:
@@ -355,7 +355,7 @@ def generate_human_persona_bio(game_name: str, persona: dict, campaign_status: d
     """
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = config.get("AI_MODEL", "gemini-3.5-flash-lite")
 
     identity = persona.get("identity", "每天上班摸魚的狂熱玩家")
     tone_style = persona.get("tone_style", "幽默、自嘲、熱血、愛用玩家社群黑話與生活感")
@@ -426,7 +426,7 @@ def run_weekly_reflection(acc_id: str, posts_history: list, current_strategy: st
     """
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = config.get("AI_MODEL", "gemini-3.5-flash-lite")
     game_name = config.get("GAME_NAME", "遊戲")
 
     # 1. 數據統計概況
@@ -509,7 +509,7 @@ def generate_witty_comment(post_text: str, author: str, game_name: str, persona:
     """
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = config.get("AI_MODEL", "gemini-3.5-flash-lite")
 
     identity = persona.get("identity", "資深玩家")
     tone_style = persona.get("tone_style", "幽默、自嘲、懂社群黑話、神回覆高手")
@@ -581,23 +581,31 @@ def generate_witty_comment(post_text: str, author: str, game_name: str, persona:
 # ==============================================================================
 
 def _post_chat_with_retry(prompt_messages: list, config: dict, temperature: float = 0.4, timeout: int = 30) -> str:
-    """共用 AI 請求 helper（含環境變數優先讀取與 2 次自動重試）"""
+    """共用 AI 請求 helper（含環境變數優先讀取、自動模型備援與重試）"""
     import time
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.relayrouter.ai/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    model = os.getenv("AI_MODEL") or config.get("AI_MODEL", "gemini-2.5-flash")
+    primary_model = os.getenv("AI_MODEL") or config.get("AI_MODEL", "gemini-3.5-flash-lite")
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-    payload = {"model": model, "messages": prompt_messages, "temperature": temperature}
 
-    for attempt in range(2):
-        try:
-            res = requests.post(f"{base_url}/chat/completions", headers=headers, json=payload, timeout=timeout)
-            if res.status_code == 200:
-                return res.json()["choices"][0]["message"]["content"].strip()
-        except Exception as e:
-            print(f"⚠️ [AI Commercial] 第 {attempt+1} 次請求失敗: {e}")
-            if attempt == 0:
-                time.sleep(2)
+    models_to_try = [primary_model]
+    for m in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gpt-4o-mini"]:
+        if m not in models_to_try:
+            models_to_try.append(m)
+
+    for model in models_to_try:
+        payload = {"model": model, "messages": prompt_messages, "temperature": temperature}
+        for attempt in range(2):
+            try:
+                res = requests.post(f"{base_url}/chat/completions", headers=headers, json=payload, timeout=timeout)
+                if res.status_code == 200:
+                    return res.json()["choices"][0]["message"]["content"].strip()
+                if res.status_code == 404:
+                    break  # 模型已下線或不存在，直接切換下一個備援模型
+            except Exception as e:
+                print(f"⚠️ [AI Commercial] ({model}) 第 {attempt+1} 次請求失敗: {e}")
+                if attempt == 0:
+                    time.sleep(1.5)
     return ""
 
 
@@ -732,5 +740,45 @@ def generate_sales_support_reply(platform: str, user_message: str, products_list
     if res:
         return res.strip('"').strip("'")
     return ""
+
+
+def generate_fb_group_patrol_comment(post_text: str, products_list: list, config: dict) -> str:
+    """
+    FB 遊戲社團海巡留言生成器：
+    - 鎖定買家徵號 / 求購 / 估價或討論貼文，以真人類玩家口吻自然搭話聊天
+    - 若買家需求吻合架上 AVAILABLE 商品，順勢自然推薦規格與 8591 安心交易並引導私訊
+    - 若為純同行賣家廣告、規則文或無關貼文則回傳空字串（SKIP）
+    """
+    avail = [p for p in (products_list or []) if str(p.get("status", "AVAILABLE")).upper() == "AVAILABLE"]
+    catalog_summary = "\n".join(
+        f"- {p.get('title')}｜價格:{p.get('price')}｜綁定:{p.get('binding')}｜亮點:{','.join(p.get('highlights') or [])}"
+        for p in avail[:5]
+    ) or "（目前暫無指定現貨，純以熱心玩家身分交流引導私訊）"
+
+    prompt = f"""
+你是一位常駐台灣遊戲買賣社團的玩家兼小店賣家（經營《夜燈遊戲交易行》），現在正在海巡社團裡的最新貼文，找有機會自然聊起來或成交的貼文留言互動。
+
+【看到的社團貼文內容】：
+\"\"\"{post_text[:450]}\"\"\"
+
+【我們目前架上可售商品（嚴禁捏造不存在的優惠或規格）】：
+{catalog_summary}
+
+【判斷與留言規則】：
+1. 如果這篇是「社團版規、詐騙宣導、其他賣家純打廣告、抽獎垃圾文或完全無關遊戲」：請只輸出 `SKIP`（四個大寫字母，不要其他字）。
+2. 如果對方在「徵號 / 收帳號 / 問價格 / 找特定造型或預算買號」：
+   - 需求有吻合架上商品時：用輕鬆自然的玩家口吻順勢推薦（例如價格、關鍵造型或可走 8591 保障交易，並邀請「有興趣歡迎私訊我看圖聊」）。
+   - 需求暫時不符合或沒明確預算時：簡短友善搭話交流，也可提「之後有看到合適的再私訊分享給你」或「預算大概抓多少呢？」。
+3. 如果是普通遊戲討論 / 健檢 / 問這隻強不強：用 1~2 句老玩家口吻真實互動聊天，不要硬推銷。
+4. 全文嚴禁 Markdown（不要 ** 或 #），字數精簡在 18 ~ 75 字以內，自然口語不機械。直接輸出留言文字（或 `SKIP`）。
+"""
+    res = _post_chat_with_retry([{"role": "user", "content": prompt}], config, temperature=0.55, timeout=25)
+    if not res:
+        return ""
+    cleaned = res.strip().strip('"').strip("'")
+    if cleaned.upper().startswith("SKIP") or len(cleaned) < 4:
+        return ""
+    return cleaned
+
 
 

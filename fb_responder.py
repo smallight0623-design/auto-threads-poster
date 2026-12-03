@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import random
 import hashlib
 import datetime
 import asyncio
@@ -137,6 +138,39 @@ def reply_fb_page_comments_and_dms(acc_id: str, acc: dict, products: list, confi
     return {"skipped": False, "comments_replied": cmt_count, "dms_replied": dm_count}
 
 
+async def _launch_fb_context(playwright, resolved_session: str):
+    browser = await playwright.chromium.launch(
+        headless=True,
+        args=["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-notifications"]
+    )
+    context = await browser.new_context(
+        storage_state=resolved_session,
+        user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+        viewport={"width": 1280, "height": 900}
+    )
+    page = await context.new_page()
+    await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
+    return browser, context, page
+
+
+async def _submit_fb_comment(page, reply_text: str) -> bool:
+    """在 FB 貼文頁尋找留言輸入框並擬真送出留言（相容繁體中文 / 英文 / 印尼文）"""
+    cmt_box = page.locator(
+        "div[role='textbox'][aria-label*='留言'], "
+        "div[role='textbox'][aria-label*='寫下公開留言'], "
+        "div[role='textbox'][aria-label*='comment' i], "
+        "div[role='textbox'][aria-label*='komentar' i]"
+    ).first
+    if await cmt_box.count() == 0:
+        return False
+    await cmt_box.scroll_into_view_if_needed()
+    await cmt_box.click()
+    await page.keyboard.type(reply_text, delay=20)
+    await page.keyboard.press("Enter")
+    await asyncio.sleep(2.5)
+    return True
+
+
 async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, products: list, config: dict, max_posts: int = 4) -> int:
     """
     巡檢近期在 FB 指定社團發出的賣場貼文底下留言（Playwright 瀏覽器），
@@ -166,17 +200,7 @@ async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, pro
     replied_count = 0
 
     async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-notifications"]
-        )
-        context = await browser.new_context(
-            storage_state=resolved_session,
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-            viewport={"width": 1280, "height": 900}
-        )
-        page = await context.new_page()
-        await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
+        browser, _context, page = await _launch_fb_context(p, resolved_session)
 
         try:
             for plink in target_permalinks:
@@ -208,17 +232,7 @@ async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, pro
                         if not reply:
                             continue
 
-                        # 嘗試在該頁留言框填入回覆並送出（相容繁體中文 / 英文 / 印尼文）
-                        cmt_box = page.locator(
-                            "div[role='textbox'][aria-label*='留言'], "
-                            "div[role='textbox'][aria-label*='comment' i], "
-                            "div[role='textbox'][aria-label*='komentar' i]"
-                        ).first
-                        if await cmt_box.count() > 0:
-                            await cmt_box.click()
-                            await page.keyboard.type(reply, delay=15)
-                            await page.keyboard.press("Enter")
-                            await asyncio.sleep(2.5)
+                        if await _submit_fb_comment(page, reply):
                             replied_count += 1
                             replied_cmts[c_hash] = {
                                 "permalink": plink,
@@ -237,11 +251,124 @@ async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, pro
     return replied_count
 
 
+async def patrol_fb_groups_playwright(
+    acc_id: str,
+    session_file: str,
+    target_groups: list,
+    products: list,
+    config: dict,
+    max_comments: int = 2,
+    daily_limit: int = 6,
+) -> int:
+    """
+    海巡目標 FB 遊戲買賣社團中的別人貼文：
+    自動尋找徵號 / 求購 / 遊戲討論貼文並以 AI 真人口吻搭話聊天或推薦架上商品。
+    """
+    if not target_groups:
+        return 0
+
+    resolved_session = account_manager.materialize_session_file(
+        session_file, "FACEBOOK_SESSION_DATA", "facebook_session.json"
+    )
+    if not resolved_session or not os.path.exists(resolved_session):
+        return 0
+
+    today = datetime.datetime.now().strftime("%Y-%m-%d")
+    state = _load_state(acc_id, "fb_patrol_history.json", {"commented": {}, "skipped_hashes": [], "daily_counts": {}})
+    today_count = int(state.get("daily_counts", {}).get(today, 0))
+    if today_count >= daily_limit:
+        print(f"ℹ️ [FB 社團海巡] 今日海巡留言已達上限 ({today_count}/{daily_limit})，跳過本次海巡。")
+        return 0
+
+    commented = state.setdefault("commented", {})
+    skipped_set = set(state.get("skipped_hashes", []))
+    patrol_sent = 0
+
+    # 輪替抽樣最多 2 個社團巡檢，分散單次行為風險
+    groups_pool = list(target_groups)
+    random.shuffle(groups_pool)
+    groups_to_scan = groups_pool[:2]
+
+    async with async_playwright() as p:
+        browser, _context, page = await _launch_fb_context(p, resolved_session)
+        try:
+            for g_url in groups_to_scan:
+                if patrol_sent >= max_comments or today_count + patrol_sent >= daily_limit:
+                    break
+                try:
+                    sep = "&" if "?" in g_url else "?"
+                    chrono_url = g_url if "sorting_setting=" in g_url else f"{g_url}{sep}sorting_setting=CHRONOLOGICAL"
+                    await page.goto(chrono_url, wait_until="domcontentloaded", timeout=28000)
+                    await asyncio.sleep(3.5)
+                    if "login" in page.url:
+                        print("⚠️ [FB 社團海巡] Session 已導向登入頁，請更新本地 facebook_session.json。")
+                        break
+
+                    await page.mouse.wheel(0, 900)
+                    await asyncio.sleep(2)
+
+                    posts = await page.evaluate(r'''() => {
+                        const out = [];
+                        const seenLinks = new Set();
+                        const articles = Array.from(document.querySelectorAll('div[role="feed"] div[role="article"], div[role="article"]'));
+                        for (const art of articles) {
+                            const linkEl = art.querySelector('a[href*="/posts/"], a[href*="/permalink/"]');
+                            if (!linkEl) continue;
+                            const rawHref = (linkEl.href || '').split('?')[0];
+                            if (!rawHref || seenLinks.has(rawHref)) continue;
+                            const txt = (art.innerText || '').replace(/\s+/g, ' ').trim();
+                            if (txt.length < 18 || txt.length > 1800) continue;
+                            seenLinks.add(rawHref);
+                            out.push({ permalink: rawHref, text: txt });
+                            if (out.length >= 8) break;
+                        }
+                        return out;
+                    }''')
+
+                    for item in posts:
+                        if patrol_sent >= max_comments or today_count + patrol_sent >= daily_limit:
+                            break
+                        plink = item["permalink"]
+                        p_hash = hashlib.md5(plink.encode("utf-8")).hexdigest()[:16]
+                        if p_hash in commented or p_hash in skipped_set:
+                            continue
+
+                        reply = ai_engine.generate_fb_group_patrol_comment(item["text"], products, config)
+                        if not reply:
+                            skipped_set.add(p_hash)
+                            continue
+
+                        await page.goto(plink, wait_until="domcontentloaded", timeout=25000)
+                        await asyncio.sleep(3)
+                        if "login" in page.url:
+                            break
+
+                        if await _submit_fb_comment(page, reply):
+                            patrol_sent += 1
+                            commented[p_hash] = {
+                                "permalink": plink,
+                                "post_snippet": item["text"][:100],
+                                "reply_text": reply,
+                                "at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                            }
+                            print(f"🎯 [FB 社團海巡搭話] {item['text'][:30]}... ➔ {reply}")
+                            await asyncio.sleep(random.uniform(4.0, 7.0))
+                except Exception as ge:
+                    print(f"⚠️ [FB 社團海巡] 掃描 {g_url} 異常: {ge}")
+        finally:
+            await browser.close()
+
+    state["daily_counts"][today] = today_count + patrol_sent
+    state["skipped_hashes"] = list(skipped_set)[-400:]
+    _save_state(acc_id, "fb_patrol_history.json", state)
+    return patrol_sent
+
+
 async def run_fb_commerce_cycle(acc_id: str) -> dict:
     """
     Facebook 商業完整營運週期：
     1. 檢查上週熱門時段每日 4 個隨機發文排程，到期則選取可用商品於對應社團發布 AI 差異化文案
-    2. 執行 FB 粉專 API 留言/私訊回覆 ＋ 社團貼文 Playwright 留言巡檢
+    2. 執行 FB 粉專 API 留言/私訊回覆 ＋ 社團自家貼文留言回覆 ＋ 社團貼文海巡搭話聊天
     """
     import facebook_playwright
 
@@ -298,13 +425,25 @@ async def run_fb_commerce_cycle(acc_id: str) -> dict:
         except Exception as fe:
             print(f"⚠️ [FB 社團排程發文] 執行失敗: {fe}")
 
-    # 2. 自動回覆粉專留言/私訊（Graph API）& 社團貼文留言（Playwright）
+    # 2. 自動回覆粉專留言/私訊（Graph API）、自家社團貼文留言、以及海巡別人貼文互動
     page_res = reply_fb_page_comments_and_dms(acc_id, acc, products, cfg)
     group_cmt_count = await reply_fb_group_comments_playwright(acc_id, session_file, products, cfg)
+    patrol_count = 0
+    if acc.get("fb_patrol_enabled", True) and target_groups:
+        patrol_count = await patrol_fb_groups_playwright(
+            acc_id,
+            session_file,
+            target_groups,
+            avail_products,
+            cfg,
+            max_comments=int(acc.get("fb_patrol_single_limit") or 2),
+            daily_limit=int(acc.get("fb_patrol_daily_limit") or 6),
+        )
 
     return {
         "success": True,
         "group_posted": bool(posted_group_res and posted_group_res.get("success")),
         "page_api_res": page_res,
-        "group_comments_replied": group_cmt_count
+        "group_comments_replied": group_cmt_count,
+        "group_patrol_commented": patrol_count,
     }

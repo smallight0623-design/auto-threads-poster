@@ -2,7 +2,7 @@
   "global_settings": {
     "AI_BASE_URL": "https://api.relayrouter.ai/v1",
     "AI_API_KEY": "",
-    "AI_MODEL": "gemini-2.5-flash"
+    "AI_MODEL": "gemini-3.5-flash-lite"
   },
   "accounts": [
     {
