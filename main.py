@@ -306,7 +306,43 @@ async def main():
     parser.add_argument("--fast-track", action="store_true", help="以破裂級爆款自主插隊模式掃描執行")
     parser.add_argument("--patrol", action="store_true", help="執行指定帳號的 Threads 留言區海巡獲客")
     parser.add_argument("--learn", action="store_true", help="執行指定帳號的 Threads 高強度衝浪學習並回報 Discord")
+    parser.add_argument("--check-fb", action="store_true", help="唯讀驗證 FACEBOOK_SESSION_DATA 與目標社團在目前 IP 是否有效")
     args = parser.parse_args()
+
+    if args.check_fb:
+        from playwright.async_api import async_playwright
+        fb_acc = account_manager.get_account("acc_fb_groups") or {}
+        sess_path = account_manager.materialize_session_file(
+            os.path.join("accounts", "acc_fb_groups", "facebook_session.json"),
+            "FACEBOOK_SESSION_DATA",
+            "facebook_session.json"
+        )
+        if not sess_path or not os.path.exists(sess_path):
+            print("❌ 找不到有效 Facebook Session！")
+            return
+        ua = fb_acc.get("user_agent") or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+        groups = fb_acc.get("target_fb_groups") or []
+        async with async_playwright() as p:
+            browser = await p.chromium.launch(headless=True, args=["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-notifications"])
+            ctx = await browser.new_context(storage_state=sess_path, user_agent=ua, viewport={"width": 1280, "height": 900})
+            page = await ctx.new_page()
+            await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
+            await page.goto("https://www.facebook.com/me", wait_until="domcontentloaded", timeout=25000)
+            await asyncio.sleep(3)
+            title = await page.title()
+            body_snip = await page.evaluate("() => (document.body.innerText || '').replace(/\\s+/g, ' ').slice(0, 260)")
+            is_ok = ("login" not in page.url) and ("checkpoint" not in page.url) and ("recover" not in page.url)
+            print(f"FB_CHECK_ME_URL={page.url}")
+            print(f"FB_CHECK_TITLE={title}")
+            print(f"FB_CHECK_ACTIVE={is_ok}")
+            print(f"FB_CHECK_SNIPPET={body_snip[:180]}")
+            for g in groups:
+                await page.goto(g, wait_until="domcontentloaded", timeout=25000)
+                await asyncio.sleep(2.5)
+                btns = await page.evaluate("() => Array.from(document.querySelectorAll('div[role=\"button\"]')).map(b => (b.innerText||'').trim()).filter(t => t && t.length < 35).slice(0, 12)")
+                print(f"FB_GROUP_CHECK {g} -> url={page.url} | btns={btns}")
+            await browser.close()
+        return
 
     if args.learn:
         import threads_learner

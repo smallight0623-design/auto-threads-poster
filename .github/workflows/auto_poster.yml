@@ -6,6 +6,11 @@ on:
     types: [external_trigger]
   # 支援在 GitHub 網頁上手動點擊立即測試
   workflow_dispatch:
+    inputs:
+      check_fb_only:
+        description: '僅執行唯讀 Facebook Session 與社團檢查 (--check-fb)'
+        required: false
+        default: 'false'
   # 保留定時排程作為備援 (UTC 04:00, 10:00, 13:00 對應台灣 12:00, 18:00, 21:00)
   schedule:
     # 支援 GitHub 內建雲端定時 (覆蓋台灣日間與晚間主力時段)
@@ -56,7 +61,11 @@ jobs:
           THREADS_USERNAME: ${{ secrets.THREADS_USERNAME }}
           THREADS_PASSWORD: ${{ secrets.THREADS_PASSWORD }}
         run: |
-          python main.py --all
+          if [ "${{ github.event.inputs.check_fb_only }}" = "true" ]; then
+            python main.py --check-fb
+          else
+            python main.py --all
+          fi
 
       - name: Commit and Push History & State
         if: always()
