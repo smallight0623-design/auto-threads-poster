@@ -3,6 +3,7 @@ import sys
 import json
 import time
 import datetime
+import subprocess
 import requests
 
 import account_manager
@@ -17,7 +18,8 @@ if sys.platform == "win32":
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PRODUCTS_FILE = os.path.join(BASE_DIR, "products.json")
-GITHUB_RAW_BASE = "https://raw.githubusercontent.com/smallight0623-design/auto-threads-poster/main"
+GITHUB_REPO_SLUG = "smallight0623-design/auto-threads-poster"
+GITHUB_RAW_BASE = f"https://raw.githubusercontent.com/{GITHUB_REPO_SLUG}/main"
 GRAPH_API_BASE = "https://graph.facebook.com/v21.0"
 IG_LOGIN_GRAPH_API_BASE = "https://graph.instagram.com/v21.0"
 
@@ -50,10 +52,25 @@ def save_products(products: list):
         json.dump(products, f, indent=2, ensure_ascii=False)
 
 
+def _get_git_ref() -> str:
+    try:
+        out = subprocess.check_output(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=BASE_DIR,
+            stderr=subprocess.DEVNULL,
+            timeout=3,
+        ).decode("utf-8").strip()
+        if out:
+            return out
+    except Exception:
+        pass
+    return "main"
+
+
 def resolve_public_image_url(image_url_or_path: str) -> str:
     """
-    Meta Instagram Graph API 要求圖片必須為公開可存取的 HTTPS URL。
-    若傳入本地相對路徑 (如 products/media/acc_001.jpg)，自動轉換為本公開倉庫的 GitHub Raw URL。
+    Meta Instagram Graph API 要求圖片必須為公開可存取且快速回傳的 HTTPS URL。
+    若傳入本地相對路徑 (如 products/media/acc_001.jpg)，轉換為 jsDelivr CDN URL（避開 raw.githubusercontent.com 被 Meta 爬蟲快取失敗問題）。
     """
     val = (image_url_or_path or "").strip()
     if not val:
@@ -61,7 +78,8 @@ def resolve_public_image_url(image_url_or_path: str) -> str:
     if val.startswith("http://") or val.startswith("https://"):
         return val
     clean_rel = val.replace("\\", "/").lstrip("./")
-    return f"{GITHUB_RAW_BASE}/{clean_rel}"
+    ref = _get_git_ref()
+    return f"https://cdn.jsdelivr.net/gh/{GITHUB_REPO_SLUG}@{ref}/{clean_rel}"
 
 
 def _load_json_state(acc_id: str, filename: str, default):
