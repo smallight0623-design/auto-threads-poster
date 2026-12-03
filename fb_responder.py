@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import time
 import random
 import hashlib
 import datetime
@@ -364,11 +365,89 @@ async def patrol_fb_groups_playwright(
     return patrol_sent
 
 
+async def _ensure_next_group_joined_with_cooldown(
+    acc_id: str,
+    session_file: str,
+    target_groups: list,
+    cooldown_hours: float = 3.0,
+) -> list:
+    """
+    安全分段申請加入尚未加入的目標 FB 社團：
+    每次巡航最多點擊申請 1 個社團，且相鄰兩次申請強制間隔 cooldown_hours 小時，避免帳號同時連加遭風控。
+    回傳目前已確認加入的社團清單。
+    """
+    state = _load_state(acc_id, "fb_join_history.json", {"joined": [], "pending_or_manual": [], "last_join_ts": 0})
+    joined = list(state.get("joined") or [])
+    pending = list(state.get("pending_or_manual") or [])
+    last_ts = float(state.get("last_join_ts") or 0)
+
+    next_target = None
+    for g in (target_groups or []):
+        if g not in joined and g not in pending:
+            next_target = g
+            break
+
+    if not next_target:
+        return joined
+
+    if time.time() - last_ts < cooldown_hours * 3600:
+        return joined
+
+    resolved_session = account_manager.materialize_session_file(
+        session_file, "FACEBOOK_SESSION_DATA", "facebook_session.json"
+    )
+    if not resolved_session or not os.path.exists(resolved_session):
+        return joined
+
+    async with async_playwright() as p:
+        browser, _context, page = await _launch_fb_context(p, resolved_session)
+        try:
+            await page.goto(next_target, wait_until="domcontentloaded", timeout=28000)
+            await asyncio.sleep(3.5)
+            if "login" in page.url:
+                return joined
+
+            join_btn = page.locator(
+                "div[role='button']:has-text('Gabung ke grup'), "
+                "div[role='button']:has-text('加入社團'), "
+                "div[role='button']:has-text('Join group')"
+            ).first
+            joined_btn = page.locator(
+                "div[role='button']:has-text('Bergabung'), "
+                "div[role='button']:has-text('已加入'), "
+                "div[role='button']:has-text('Joined')"
+            ).first
+
+            if await joined_btn.count() > 0 and await join_btn.count() == 0:
+                if next_target not in joined:
+                    joined.append(next_target)
+            elif await join_btn.count() > 0:
+                await join_btn.click()
+                await asyncio.sleep(4)
+                state["last_join_ts"] = time.time()
+                if await joined_btn.count() > 0 and await join_btn.count() == 0:
+                    joined.append(next_target)
+                    print(f"✅ [FB 社團分批入群] 已成功加入社團: {next_target}")
+                else:
+                    pending.append(next_target)
+                    print(f"ℹ️ [FB 社團分批入群] 已送出或待審核入群申請: {next_target}")
+        except Exception as e:
+            print(f"⚠️ [FB 社團分批入群] 檢查 {next_target} 異常: {e}")
+        finally:
+            await browser.close()
+
+    state["joined"] = joined
+    state["pending_or_manual"] = pending
+    _save_state(acc_id, "fb_join_history.json", state)
+    return joined
+
+
 async def run_fb_commerce_cycle(acc_id: str) -> dict:
     """
     Facebook 商業完整營運週期：
-    1. 檢查上週熱門時段每日 4 個隨機發文排程，到期則選取可用商品於對應社團發布 AI 差異化文案
-    2. 執行 FB 粉專 API 留言/私訊回覆 ＋ 社團自家貼文留言回覆 ＋ 社團貼文海巡搭話聊天
+    1. 安全分批申請加入尚未加入之目標社團（每次最多 1 個、間隔 >= 3 小時）
+    2. 檢查上週熱門時段每日 4 個隨機發文排程，優先針對已加入社團發布 AI 差異化文案
+    3. 執行 FB 粉專 API 留言/私訊回覆 ＋ 社團自家貼文留言回覆 ＋ 社團貼文海巡搭話聊天
     """
     import facebook_playwright
 
@@ -389,12 +468,18 @@ async def run_fb_commerce_cycle(acc_id: str) -> dict:
                 if g not in target_groups:
                     target_groups.append(g)
 
+    joined_groups = await _ensure_next_group_joined_with_cooldown(
+        acc_id, session_file, target_groups, cooldown_hours=float(acc.get("fb_join_cooldown_hours") or 3.0)
+    )
+    post_pool = joined_groups if joined_groups else target_groups
+
     posted_group_res = None
-    due_slot = fb_analytics.get_due_slot(acc_id, target_groups) if target_groups else None
+    due_slot = fb_analytics.get_due_slot(acc_id, post_pool) if post_pool else None
 
     if due_slot and avail_products:
         slot_idx = due_slot["slot_index"]
-        target_group = due_slot.get("group_url") or (target_groups[slot_idx % len(target_groups)])
+        raw_g = due_slot.get("group_url") or (post_pool[slot_idx % len(post_pool)])
+        target_group = raw_g if (not joined_groups or raw_g in joined_groups) else joined_groups[slot_idx % len(joined_groups)]
         # 輪替選擇商品（依 slot_index 輪流展示）
         prod = avail_products[slot_idx % len(avail_products)]
 

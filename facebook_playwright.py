@@ -64,7 +64,9 @@ async def post_to_facebook(text: str, media_path: str = None, session_file: str 
             await composer_trigger.click()
 
         print("等待發文彈窗 (Dialog) 出現...")
-        dialog = page.locator("div[role='dialog']").first
+        dialog = page.locator("div[role='dialog']").filter(
+            has=page.locator("div[role='textbox'], div[contenteditable='true']")
+        ).first
         await dialog.wait_for(state="visible", timeout=15000)
 
         # 定位輸入框 (contenteditable 或 role=textbox)
@@ -193,7 +195,9 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
         await trigger.wait_for(state="visible", timeout=15000)
         await trigger.click()
 
-        dialog = page.locator("div[role='dialog']").first
+        dialog = page.locator("div[role='dialog']").filter(
+            has=page.locator("div[role='textbox'], div[contenteditable='true']")
+        ).first
         await dialog.wait_for(state="visible", timeout=15000)
 
         textbox = dialog.locator("div[role='textbox'], div[contenteditable='true']").first
