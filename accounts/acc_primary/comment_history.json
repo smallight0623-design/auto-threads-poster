@@ -3374,5 +3374,33 @@
     "error": null,
     "id": "cmt_20261203130411_477",
     "created_at": "2026-12-03 13:04:11"
+  },
+  {
+    "post_url": "https://www.threads.net/@taiwanduncan/post/DG6FEMTzjQy",
+    "author": "taiwanduncan",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "taiwanduncan\n魔物獵人荒野\n03/07/25\n新手玩魔物獵人荒野玩到想棄坑，打炎尾龍死了六次才贏，我全破過浪人崛起和對馬戰鬼，都沒有這麼挫折，請問這是正常的嗎？\n魔物獵人荒野  \nTranslate\n1.1K\n439\n7\n316",
+    "comment_text": "炎尾龍初見真的會教做人，那個尾巴甩動範圍超陰險。你打《浪人》跟《對馬》是節奏刀劍戰鬥，MH完全是另一套，卡關很正常啦！\n\n我當初也是貓到快瘋掉，後來乾脆去DC語音找老手線上救火，有人幫坦真的好打很多。別太早棄坑啦，後面好玩的多！",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "新手打炎尾龍卡關想棄坑",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203140345_168",
+    "created_at": "2026-12-03 14:03:45"
+  },
+  {
+    "post_url": "https://www.threads.net/@love7475/post/DS_kl5NgXmJ",
+    "author": "love7475",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "love7475\n魔物獵人荒野\n01/02/26\n不是耶！\n野團素質會不會太爛～\n該怎麼拉陷阱都不知道，放油炸彈了也不閃，連兩場都被滅團，白白浪費我27分鐘，我自己開一場自己打就過了….\n是不是遇到了自殺機啊🤣\n自己打還可以怒賺6萬塊🤣  ",
+    "comment_text": "笑死，野團真的一堆放完油炸彈還在那邊用火屬普攻戳的白癡，27分鐘真的會吐血。其實這代有些任務單人打血量有下修，自己打還比較快。真的玩不下去的話，晚點乾脆去DC找幾個穩定的老獵人一起開語音打，有人幫忙拉仇恨跟報招，效率真的差很多。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "野團素質差導致連翻車",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203140414_774",
+    "created_at": "2026-12-03 14:04:14"
   }
 ]
