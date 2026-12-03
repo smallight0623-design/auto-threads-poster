@@ -22,21 +22,41 @@ async def main():
     print("（若有發送 SMS 簡訊驗證碼或兩步驟驗證，請正常在瀏覽器內輸入）\n")
 
     async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=False,
-            args=["--start-maximized"]
-        )
+        try:
+            browser = await p.chromium.launch(
+                channel="chrome",
+                headless=False,
+                args=["--start-maximized", "--disable-blink-features=AutomationControlled"]
+            )
+        except Exception:
+            browser = await p.chromium.launch(
+                headless=False,
+                args=["--start-maximized", "--disable-blink-features=AutomationControlled"]
+            )
         context = await browser.new_context(no_viewport=True)
         page = await context.new_page()
+        await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
 
         print("[步驟 1/3] 正在開啟 Threads 登入頁面...")
-        await page.goto("https://www.threads.net/login")
+        await page.goto("https://www.threads.com/login")
 
-        print("[步驟 2/3] 請在彈出的瀏覽器中登入 Threads。")
-        input("\n👉 看到 Threads 動態首頁、確認登入完成後，請在此視窗按下【Enter】鍵：")
+        print("[步驟 2/3] 請在彈出的瀏覽器中登入您的 Threads 帳號。")
+        print("⚠️ 提醒：Threads 未登入前也會顯示首頁動態，請務必看到右上角已經沒有「登入 / Log in」按鈕，且左下角或個人頁確定已登入！")
+        while True:
+            input("\n👉 確認已經完全登入後，請在此視窗按下【Enter】鍵：")
+            cookies = await context.cookies()
+            has_session = any(c.get("name") == "sessionid" and c.get("value") for c in cookies)
+            has_uid = any(c.get("name") == "ds_user_id" and c.get("value") for c in cookies)
+            if has_session and has_uid:
+                break
+            print("\n⚠️ 尚未偵測到登入成功的 Session（缺少 sessionid / ds_user_id）！")
+            print("   請檢查瀏覽器視窗是否還在登入頁、或點擊「用帳號密碼登入」完成驗證後再按一次【Enter】。")
 
-        print("\n[步驟 3/3] 正在擷取 Session 與 Cookie...")
+        print("\n[步驟 3/3] 正在擷取與儲存 Session 與 Cookie...")
         await context.storage_state(path=SESSION_FILE)
+        acc_primary_session = os.path.join("accounts", "acc_primary", "session.json")
+        if os.path.isdir(os.path.dirname(acc_primary_session)):
+            await context.storage_state(path=acc_primary_session)
         
         # 讀取剛剛產生的 session 內容
         session_text = ""
