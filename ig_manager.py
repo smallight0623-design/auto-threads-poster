@@ -19,6 +19,20 @@ BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 PRODUCTS_FILE = os.path.join(BASE_DIR, "products.json")
 GITHUB_RAW_BASE = "https://raw.githubusercontent.com/smallight0623-design/auto-threads-poster/main"
 GRAPH_API_BASE = "https://graph.facebook.com/v21.0"
+IG_LOGIN_GRAPH_API_BASE = "https://graph.instagram.com/v21.0"
+
+
+def _get_ig_api_base(token: str) -> str:
+    """
+    Instagram API with Instagram Login（Token 以 IG 開頭，無需連結 FB 粉專）使用 graph.instagram.com；
+    傳統經由 Facebook Login（Token 以 EAA 開頭）則使用 graph.facebook.com。
+    """
+    override = (os.getenv("IG_GRAPH_BASE") or "").strip().rstrip("/")
+    if override:
+        return override
+    if (token or "").strip().startswith("IG"):
+        return IG_LOGIN_GRAPH_API_BASE
+    return GRAPH_API_BASE
 
 
 def load_products() -> list:
@@ -84,9 +98,10 @@ def publish_ig_product_post(acc_id: str, product: dict, token: str, ig_user_id: 
         return {"success": False, "error": "商品缺少有效的公開圖片 URL 或 products/media/ 路徑"}
 
     caption = ai_engine.format_ig_game_account_post(product)
+    api_base = _get_ig_api_base(token)
 
     # 1. 建立 Media Container
-    create_url = f"{GRAPH_API_BASE}/{ig_user_id}/media"
+    create_url = f"{api_base}/{ig_user_id}/media"
     resp = requests.post(
         create_url,
         data={
@@ -106,7 +121,7 @@ def publish_ig_product_post(acc_id: str, product: dict, token: str, ig_user_id: 
     # 2. 等待容器處理完成（通常 2~8 秒）
     for _ in range(6):
         status_res = requests.get(
-            f"{GRAPH_API_BASE}/{creation_id}",
+            f"{api_base}/{creation_id}",
             params={"fields": "status_code", "access_token": token},
             timeout=15
         )
@@ -119,7 +134,7 @@ def publish_ig_product_post(acc_id: str, product: dict, token: str, ig_user_id: 
         time.sleep(2)
 
     # 3. 正式發布貼文
-    pub_url = f"{GRAPH_API_BASE}/{ig_user_id}/media_publish"
+    pub_url = f"{api_base}/{ig_user_id}/media_publish"
     pub_resp = requests.post(
         pub_url,
         data={"creation_id": creation_id, "access_token": token},
@@ -135,8 +150,9 @@ def publish_ig_product_post(acc_id: str, product: dict, token: str, ig_user_id: 
 
 def reply_ig_comments(acc_id: str, token: str, ig_user_id: str, products: list, config: dict) -> int:
     """巡檢近期 IG 貼文底下留言並以 AI 自動回覆銷售問題"""
+    api_base = _get_ig_api_base(token)
     media_res = requests.get(
-        f"{GRAPH_API_BASE}/{ig_user_id}/media",
+        f"{api_base}/{ig_user_id}/media",
         params={"fields": "id,caption,timestamp", "limit": 10, "access_token": token},
         timeout=20
     )
@@ -150,7 +166,7 @@ def reply_ig_comments(acc_id: str, token: str, ig_user_id: str, products: list, 
     for media in media_res.json().get("data", []):
         m_id = media.get("id")
         cmt_res = requests.get(
-            f"{GRAPH_API_BASE}/{m_id}/comments",
+            f"{api_base}/{m_id}/comments",
             params={"fields": "id,text,username,from,timestamp", "limit": 20, "access_token": token},
             timeout=15
         )
@@ -176,7 +192,7 @@ def reply_ig_comments(acc_id: str, token: str, ig_user_id: str, products: list, 
                 continue
 
             r_post = requests.post(
-                f"{GRAPH_API_BASE}/{c_id}/replies",
+                f"{api_base}/{c_id}/replies",
                 data={"message": reply_text, "access_token": token},
                 timeout=15
             )
@@ -196,8 +212,9 @@ def reply_ig_comments(acc_id: str, token: str, ig_user_id: str, products: list, 
 
 def reply_ig_dms(acc_id: str, token: str, ig_user_id: str, products: list, config: dict) -> int:
     """透過 Instagram Messaging API 巡檢近期對話並自動回覆未讀私訊"""
+    api_base = _get_ig_api_base(token)
     conv_res = requests.get(
-        f"{GRAPH_API_BASE}/{ig_user_id}/conversations",
+        f"{api_base}/{ig_user_id}/conversations",
         params={
             "platform": "instagram",
             "fields": "id,participants,messages{id,message,from,created_time}",
@@ -216,6 +233,14 @@ def reply_ig_dms(acc_id: str, token: str, ig_user_id: str, products: list, confi
 
     for conv in conv_res.json().get("data", []):
         messages = (conv.get("messages") or {}).get("data", [])
+        if not messages and conv.get("id"):
+            detail_res = requests.get(
+                f"{api_base}/{conv['id']}",
+                params={"fields": "messages{id,message,from,created_time}", "access_token": token},
+                timeout=15
+            )
+            if detail_res.status_code == 200:
+                messages = (detail_res.json().get("messages") or {}).get("data", [])
         if not messages:
             continue
 
@@ -239,7 +264,7 @@ def reply_ig_dms(acc_id: str, token: str, ig_user_id: str, products: list, confi
             continue
 
         send_res = requests.post(
-            f"{GRAPH_API_BASE}/{ig_user_id}/messages",
+            f"{api_base}/{ig_user_id}/messages",
             json={
                 "recipient": {"id": sender_id},
                 "message": {"text": reply_text}
@@ -271,6 +296,7 @@ def handle_meta_webhook_event(payload: dict, acc_id: str = "acc_ig") -> dict:
     cfg = account_manager.get_global_settings()
     replied = 0
 
+    api_base = _get_ig_api_base(token)
     for entry in payload.get("entry", []):
         for msg_ev in entry.get("messaging", []):
             sender_id = (msg_ev.get("sender") or {}).get("id")
@@ -279,7 +305,7 @@ def handle_meta_webhook_event(payload: dict, acc_id: str = "acc_ig") -> dict:
                 reply = ai_engine.generate_sales_support_reply("Instagram 私訊 (DM)", text, products, cfg)
                 if reply:
                     requests.post(
-                        f"{GRAPH_API_BASE}/{ig_user_id}/messages",
+                        f"{api_base}/{ig_user_id}/messages",
                         json={"recipient": {"id": sender_id}, "message": {"text": reply}},
                         params={"access_token": token},
                         timeout=10
