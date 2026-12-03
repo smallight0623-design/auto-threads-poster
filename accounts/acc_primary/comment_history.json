@@ -3262,5 +3262,61 @@
     "error": "輸入框未如期顯現",
     "id": "cmt_20261130220342_691",
     "created_at": "2026-11-30 22:03:42"
+  },
+  {
+    "post_url": "https://www.threads.net/@zebra.18325798/post/De1rOmWnaKJ",
+    "author": "zebra.18325798",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "zebra.18325798\n魔物獵人荒野\n10/23/26\n現在還有在在玩荒野嘛～想找人一起玩\n才剛剛開始而已  \nTranslate\n14\n11",
+    "comment_text": "有啊！剛開始先去訓練場挑把順手的武器推主線就好，前期裝不用特別農。晚上想揪團的話，我平常都在 DC 跟幾個老獵人語音開打，有人帶跟聊配裝真的差很多，看要不要一起玩～",
+    "is_sales_lead": true,
+    "intent_score": 5,
+    "pain_point": "剛入坑找不到隊友一起玩",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261203100314_180",
+    "created_at": "2026-12-03 10:03:14"
+  },
+  {
+    "post_url": "https://www.threads.net/@109_69_forest/post/DgZErILk8Cy",
+    "author": "109_69_forest",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "109_69_forest\n魔物獵人荒野\n2d\n想要找一個魔物獵人的固定搭子  \nTranslate\n35\n33\n4",
+    "comment_text": "我懂！荒野刷珠子或打歷戰單排久了真的挺無聊，找固定隊友語音邊打邊聊差超多。你平常都拿什麼武器？我晚上都會跟幾個 DC 群的獵友開語音刷幾場，有大佬帶滿輕鬆的，不嫌棄的話看要不要一起玩！",
+    "is_sales_lead": true,
+    "intent_score": 5,
+    "pain_point": "缺乏固定連線的獵人隊友",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261203100356_884",
+    "created_at": "2026-12-03 10:03:56"
+  },
+  {
+    "post_url": "https://www.threads.net/@kiriko.bloodflame/post/DdYfjhbk8if",
+    "author": "kiriko.bloodflame",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "kiriko.bloodflame\n魔物獵人荒野\n09/17/26\n群規：其他武器玩家跟太刀玩家說話前要添加敬語.jpg  \nTranslate\n1.4K\n109\n36\n1.4K",
+    "comment_text": "請問尊敬的太刀大人，今天有裝緩衝珠嗎",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261203100436_711",
+    "created_at": "2026-12-03 10:04:36"
+  },
+  {
+    "post_url": "https://www.threads.net/@911_eo/post/DG0Sm-nSRKY",
+    "author": "911_eo",
+    "keyword": "魔物獵人",
+    "post_snippet": "911_eo\n03/05/25\n有魔物獵人的高手可以帶我嗎  \nTranslate\n3.9K\n120\n3\n138",
+    "comment_text": "你目前主線推到哪、拿什麼武器呀？荒野這代剛上手如果沒人帶真的很容易卡關。我自己晚上都固定跟 DC 群裡的幾個老獵人語音開刷，有人幫忙報招跟看配裝順很多，不嫌棄的話晚上看要不要一起來打！",
+    "is_sales_lead": true,
+    "intent_score": 5,
+    "pain_point": "缺乏高手帶刷與組隊同伴",
+    "status": "failed",
+    "error": "輸入框未如期顯現",
+    "id": "cmt_20261203100639_167",
+    "created_at": "2026-12-03 10:06:39"
   }
 ]
