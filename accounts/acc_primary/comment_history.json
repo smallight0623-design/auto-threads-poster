@@ -3402,5 +3402,33 @@
     "error": null,
     "id": "cmt_20261203140414_774",
     "created_at": "2026-12-03 14:04:14"
+  },
+  {
+    "post_url": "https://www.threads.net/@pinogamertw/post/DButPD-IqD3",
+    "author": "pinogamertw",
+    "keyword": "魔物獵人",
+    "post_snippet": "pinogamertw\n10/30/24\n《魔物獵人 荒野》支援「蜘蛛恐懼症模式」\n會把多腳的小型魔物變成一坨黏黏的史萊姆\n謝謝卡普空，更色了\nX@chomasa0110  \nTranslate\n \n1\n/\n2\n2K\n39\n113\n1.5K",
+    "comment_text": "卡普空比我們更懂獵人需要什麼，這波必須買單。",
+    "is_sales_lead": false,
+    "intent_score": 2,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203150441_262",
+    "created_at": "2026-12-03 15:04:41"
+  },
+  {
+    "post_url": "https://www.threads.net/@ujb__vp/post/DcphRSnD3ie",
+    "author": "ujb__vp",
+    "keyword": "魔物獵人",
+    "post_snippet": "ujb__vp\n魔物獵人\n08/30/26\nDLSS 5 天廻龍\n魔物還能接受~人物就算了🫠\n魔物獵人 崛起：破曉🎮  \nTranslate\n329\n11\n8\n80",
+    "comment_text": "魔物越看越高清，獵人越來越像恐怖谷蠟像🫠",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "人物畫面表現不滿意",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203150526_941",
+    "created_at": "2026-12-03 15:05:26"
   }
 ]
