@@ -193,7 +193,12 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
         ).first
 
         await trigger.wait_for(state="visible", timeout=15000)
-        await trigger.click()
+        await trigger.evaluate("el => el.scrollIntoView({block: 'center', inline: 'center'})")
+        await page.wait_for_timeout(800)
+        try:
+            await trigger.click(timeout=8000)
+        except Exception:
+            await trigger.click(force=True)
 
         dialog = page.locator("div[role='dialog']").filter(
             has=page.locator("div[role='textbox'], div[contenteditable='true']")
