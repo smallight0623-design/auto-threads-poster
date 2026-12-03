@@ -3,7 +3,7 @@
     "id": "acc_aov_sample_001",
     "game": "傳說對決",
     "title": "傳說對決 65英雄 97造型 善逸聯動號",
-    "status": "AVAILABLE",
+    "status": "DRAFT",
     "binding": "G登手機可改 信箱整組給",
     "price": "私訊報價",
     "highlights": [
@@ -19,7 +19,11 @@
       "#善逸",
       "#我妻善逸"
     ],
-    "target_fb_groups": [],
+    "target_fb_groups": [
+      "https://www.facebook.com/groups/333317278726195/",
+      "https://www.facebook.com/groups/1281285633578012/",
+      "https://www.facebook.com/groups/331505628521139/"
+    ],
     "faq_for_ai": "G登手機可改、信箱整組移交。有興趣請直接留言或私訊洽詢價格與安全交易流程。"
   }
 ]

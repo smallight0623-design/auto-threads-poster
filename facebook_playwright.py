@@ -177,14 +177,17 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
             await browser.close()
             raise Exception("Facebook Session 已失效或過期，請重新匯入 Facebook Cookie！")
 
-        # 定位社團內的發文觸發器（「留個言吧...」/「建立公開貼文...」/「Write something...」）
+        # 定位社團內的發文觸發器（相容繁體中文 / 英文 / 印尼文語系）
         trigger = page.locator(
             "div[role='button']:has-text('留個言吧'), "
             "div[role='button']:has-text('建立公開貼文'), "
             "div[role='button']:has-text('Write something'), "
             "div[role='button']:has-text('販售商品'), "
+            "div[role='button']:has-text('Tulis sesuatu'), "
+            "div[role='button']:has-text('Buat postingan publik'), "
             "[aria-label*='留個言吧'], "
-            "[aria-label*='Write something']"
+            "[aria-label*='Write something'], "
+            "[aria-label*='Tulis sesuatu']"
         ).first
 
         await trigger.wait_for(state="visible", timeout=15000)
@@ -212,7 +215,8 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
             file_input = dialog.locator("input[type='file'][accept*='image'], input[type='file'][accept*='video']").first
             if await file_input.count() == 0:
                 photo_btn = dialog.locator(
-                    "[aria-label*='相片/影片'], [aria-label*='相片'], [aria-label*='Photo/video'], div[role='button']:has-text('相片/影片')"
+                    "[aria-label*='相片/影片'], [aria-label*='相片'], [aria-label*='Photo/video'], [aria-label*='Foto/video'], [aria-label*='Foto'], "
+                    "div[role='button']:has-text('相片/影片'), div[role='button']:has-text('Foto/video')"
                 ).first
                 if await photo_btn.count() > 0:
                     await photo_btn.click()
@@ -223,7 +227,9 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
 
         submit_btn = dialog.locator(
             "div[aria-label='發佈'][role='button'], div[aria-label='發布'][role='button'], div[aria-label='Post'][role='button'], "
-            "div[role='button']:has-text('發佈'), div[role='button']:has-text('發布'), div[role='button']:has-text('Post')"
+            "div[aria-label='Posting'][role='button'], div[aria-label='Kirim'][role='button'], "
+            "div[role='button']:has-text('發佈'), div[role='button']:has-text('發布'), div[role='button']:has-text('Post'), "
+            "div[role='button']:has-text('Posting')"
         ).first
         await submit_btn.wait_for(state="visible", timeout=10000)
         for _ in range(10):

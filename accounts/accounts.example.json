@@ -65,7 +65,11 @@
       "commerce_mode": true,
       "target_region": "台灣 (繁體中文)",
       "target_platform": "Facebook",
-      "target_fb_groups": [],
+      "target_fb_groups": [
+        "https://www.facebook.com/groups/333317278726195/",
+        "https://www.facebook.com/groups/1281285633578012/",
+        "https://www.facebook.com/groups/331505628521139/"
+      ],
       "created_at": "2026-11-27 16:30:00"
     }
   ]

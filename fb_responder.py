@@ -208,8 +208,12 @@ async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, pro
                         if not reply:
                             continue
 
-                        # 嘗試在該頁留言框填入回覆並送出
-                        cmt_box = page.locator("div[role='textbox'][aria-label*='留言'], div[role='textbox'][aria-label*='comment' i]").first
+                        # 嘗試在該頁留言框填入回覆並送出（相容繁體中文 / 英文 / 印尼文）
+                        cmt_box = page.locator(
+                            "div[role='textbox'][aria-label*='留言'], "
+                            "div[role='textbox'][aria-label*='comment' i], "
+                            "div[role='textbox'][aria-label*='komentar' i]"
+                        ).first
                         if await cmt_box.count() > 0:
                             await cmt_box.click()
                             await page.keyboard.type(reply, delay=15)
