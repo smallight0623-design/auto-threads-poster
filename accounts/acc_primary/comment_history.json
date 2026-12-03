@@ -3346,5 +3346,33 @@
     "error": null,
     "id": "cmt_20261203120151_641",
     "created_at": "2026-12-03 12:01:51"
+  },
+  {
+    "post_url": "https://www.threads.net/@nuser670/post/DbVO2EFiUHy",
+    "author": "nuser670",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "nuser670\n魔物獵人荒野\n07/28/26\n今天ㄉ太刀俠也依舊帥氣 其實只是把差點被打死ㄉ地方剪掉ㄌ\n歷戰王也還沒打過QQ  \nTranslate\n \n1\n/\n2\n24\n12\n1",
+    "comment_text": "這我，建議直接開躺比較快。",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "歷戰王還沒打過、技術待加強",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203130340_347",
+    "created_at": "2026-12-03 13:03:40"
+  },
+  {
+    "post_url": "https://www.threads.net/@gameapps.hk/post/DgVr1mfk-_L",
+    "author": "gameapps.hk",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "gameapps.hk\n3d\n12月首周遊戲陣容公開 《魔物獵人 荒野》《勇者鬥惡龍》領銜  \nTranslate\n \n1\n/\n2\n2\n1",
+    "comment_text": "算到最後通常是：電腦組了，日本去不了，只好在遊戲裡去新大陸旅行😂",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203130411_477",
+    "created_at": "2026-12-03 13:04:11"
   }
 ]
