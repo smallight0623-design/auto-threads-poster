@@ -3514,5 +3514,33 @@
     "error": null,
     "id": "cmt_20261203180504_428",
     "created_at": "2026-12-03 18:05:04"
+  },
+  {
+    "post_url": "https://www.threads.net/@abuu_vita9710/post/DPXN0WjkxQe",
+    "author": "abuu_vita9710",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "abuu_vita9710\n魔物獵人荒野\n10/03/25\n經過好多天\n🎉終於打過歐米茄了！\n除了打的很累沒什麼心得\n但覺得救到場的自己帥慘了❤️  \nTranslate\n \n1\n/\n2\n50\n26\n2",
+    "comment_text": "救到人那刻真的帥，其他打到失憶都不重要了",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "打過王很累但救場很帥",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203190403_169",
+    "created_at": "2026-12-03 19:04:03"
+  },
+  {
+    "post_url": "https://www.threads.net/@mia77_eyelash/post/DLoU7tCz3u_",
+    "author": "mia77_eyelash",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "mia77_eyelash\n魔物獵人荒野\n07/03/25\n最近遊戲都好不穩喔  \nTranslate\n55\n21\n5",
+    "comment_text": "真的，最近連線品質有夠薛，常常打到一半直接斷線或卡彈超解嗨。後來我都乾脆跟 DC 群固定揪團的幾個老獵友開語音打，有人坦有支援真的順暢很多，比較不會自己一個人氣死。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "遊戲伺服器不穩導致體驗差",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203190436_770",
+    "created_at": "2026-12-03 19:04:36"
   }
 ]
