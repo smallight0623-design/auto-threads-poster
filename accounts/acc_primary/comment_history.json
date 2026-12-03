@@ -3430,5 +3430,33 @@
     "error": null,
     "id": "cmt_20261203150526_941",
     "created_at": "2026-12-03 15:05:26"
+  },
+  {
+    "post_url": "https://www.threads.net/@janice_www25/post/DGf0ojgpvc9",
+    "author": "janice_www25",
+    "keyword": "MHWilds",
+    "post_snippet": "janice_www25\nMH Wilds\n02/25/25\n想砌返部5070 ti…但缺貨￼\n唔知等到幾時先可以砌到￼😕\n冇得同fd￼一齊玩mh😭\nMHWilds  \nTranslate\n2\n44",
+    "comment_text": "先跟朋友借顯卡，荒野不能等！",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "顯卡缺貨組不了電腦玩",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203160825_171",
+    "created_at": "2026-12-03 16:08:25"
+  },
+  {
+    "post_url": "https://www.threads.net/@sweetdream0409/post/DGpfI00pmXp",
+    "author": "sweetdream0409",
+    "keyword": "MHWilds",
+    "post_snippet": "sweetdream0409\nMH Wilds\n03/01/25\n有人知道PC版怎麼打開聊天訊息嗎...\n我好像只看得到系統的訊息，這種紀錄該怎麼打開?\nMHWilds  \nTranslate\n14\n20",
+    "comment_text": "PC版按 **Insert** 鍵就可以叫出聊天視窗，或者按 **ESC** 打開選單，在最右邊「交流」分頁裡也能點「聊天紀錄」來看，有時只是篩選器不小心只勾到系統通知而已～不過荒野打字其實挺卡手的，我後來跟群裡獵友都直接開 DC 語音連線喊招比較方便🤣",
+    "is_sales_lead": true,
+    "intent_score": 5,
+    "pain_point": "找不到PC版聊天訊息開啟方式",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203161022_532",
+    "created_at": "2026-12-03 16:10:22"
   }
 ]

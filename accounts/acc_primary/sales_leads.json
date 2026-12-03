@@ -740,5 +740,19 @@
     "error": null,
     "id": "lead_20261203140414_881",
     "created_at": "2026-12-03 14:04:14"
+  },
+  {
+    "post_url": "https://www.threads.net/@sweetdream0409/post/DGpfI00pmXp",
+    "author": "sweetdream0409",
+    "keyword": "MHWilds",
+    "post_snippet": "sweetdream0409\nMH Wilds\n03/01/25\n有人知道PC版怎麼打開聊天訊息嗎...\n我好像只看得到系統的訊息，這種紀錄該怎麼打開?\nMHWilds  \nTranslate\n14\n20",
+    "comment_text": "PC版按 **Insert** 鍵就可以叫出聊天視窗，或者按 **ESC** 打開選單，在最右邊「交流」分頁裡也能點「聊天紀錄」來看，有時只是篩選器不小心只勾到系統通知而已～不過荒野打字其實挺卡手的，我後來跟群裡獵友都直接開 DC 語音連線喊招比較方便🤣",
+    "is_sales_lead": true,
+    "intent_score": 5,
+    "pain_point": "找不到PC版聊天訊息開啟方式",
+    "status": "success",
+    "error": null,
+    "id": "lead_20261203161022_705",
+    "created_at": "2026-12-03 16:10:22"
   }
 ]
