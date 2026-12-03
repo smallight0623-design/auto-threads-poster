@@ -3486,5 +3486,33 @@
     "error": null,
     "id": "cmt_20261203170738_260",
     "created_at": "2026-12-03 17:07:38"
+  },
+  {
+    "post_url": "https://www.threads.net/@qi17119966/post/Dd_PGHlkzHz",
+    "author": "qi17119966",
+    "keyword": "魔物獵人",
+    "post_snippet": "qi17119966\n遊戲\n10/02/26\n每天發一個超帥遊戲角色直到我不想發Day11 遊戲名稱：魔物獵人 世界\n角色：劍術大師\n「退後，這傢伙由我來擋著」  \nTranslate\n583\n58\n3\n55",
+    "comment_text": "謝謝荒野讓我在漲價前換機，省了快25K 😂",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203180417_629",
+    "created_at": "2026-12-03 18:04:17"
+  },
+  {
+    "post_url": "https://www.threads.net/@gnowyram/post/DGyAFHwyt26",
+    "author": "gnowyram",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "gnowyram\nMonster Hunter Wilds\n03/04/25\n魔物獵人：荒野 釣大魚教學/基本操作教學MonsterHunterWilds  \nTranslate\n \n1\n/\n2\n1.2K\n42\n208\n1.6K",
+    "comment_text": "如果近戰不熟悉機制那就去玩無腦遠程吧 距離拉開射一射隨便過",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261203180504_428",
+    "created_at": "2026-12-03 18:05:04"
   }
 ]
