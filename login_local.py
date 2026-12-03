@@ -21,20 +21,20 @@ async def main():
     print("即將為您彈出 Chrome 瀏覽器視窗，請在視窗內登入您的 Threads 帳號。")
     print("（若有發送 SMS 簡訊驗證碼或兩步驟驗證，請正常在瀏覽器內輸入）\n")
 
+    profile_dir = os.path.abspath("chrome_login_profile")
+    os.makedirs(profile_dir, exist_ok=True)
+    launch_kwargs = {
+        "headless": False,
+        "no_viewport": True,
+        "ignore_default_args": ["--enable-automation"],
+        "args": ["--start-maximized", "--disable-blink-features=AutomationControlled"],
+    }
     async with async_playwright() as p:
         try:
-            browser = await p.chromium.launch(
-                channel="chrome",
-                headless=False,
-                args=["--start-maximized", "--disable-blink-features=AutomationControlled"]
-            )
+            context = await p.chromium.launch_persistent_context(profile_dir, channel="chrome", **launch_kwargs)
         except Exception:
-            browser = await p.chromium.launch(
-                headless=False,
-                args=["--start-maximized", "--disable-blink-features=AutomationControlled"]
-            )
-        context = await browser.new_context(no_viewport=True)
-        page = await context.new_page()
+            context = await p.chromium.launch_persistent_context(profile_dir, **launch_kwargs)
+        page = context.pages[0] if context.pages else await context.new_page()
         await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
 
         print("[步驟 1/3] 正在開啟 Threads 登入頁面...")
@@ -94,7 +94,7 @@ async def main():
             print(" 請將該檔案內容複製並貼入主控台。")
         print("=" * 65 + "\n")
 
-        await browser.close()
+        await context.close()
 
 if __name__ == "__main__":
     asyncio.run(main())

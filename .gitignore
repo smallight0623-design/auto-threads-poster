@@ -1,5 +1,6 @@
 # Python artifacts
 __pycache__/
+chrome_login_profile/
 *.py[cod]
 *$py.class
 *.so
