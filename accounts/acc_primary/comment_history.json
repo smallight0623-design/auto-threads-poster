@@ -3710,5 +3710,33 @@
     "error": null,
     "id": "cmt_20261204040430_648",
     "created_at": "2026-12-04 04:04:30"
+  },
+  {
+    "post_url": "https://www.threads.net/@woolalaa_studio/post/DbTcML8gXad",
+    "author": "woolalaa_studio",
+    "keyword": "魔物獵人",
+    "post_snippet": "woolalaa_studio\n魔物獵人\n07/27/26\n可以不要換回原本那個嗎⋯⋯\n148\n25\n6",
+    "comment_text": "真的！荒野上次更新那個判定改動直接讓人滿頭問號，習慣舊節奏的真的會很不適應... 只能說官方每次調整都在挑戰老玩家的肌肉記憶。如果打到心很累想找人吐苦水或幫忙補傷害，我們這群晚上都有開語音加減打，不用自己一個人坐牢啦。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "對遊戲更新後的改動感到不滿與無奈",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204050441_562",
+    "created_at": "2026-12-04 05:04:41"
+  },
+  {
+    "post_url": "https://www.threads.net/@ooht1192/post/Ddacxfaj0QN",
+    "author": "ooht1192",
+    "keyword": "魔物獵人",
+    "post_snippet": "ooht1192\n魔物獵人荒野\n09/18/26\n蟲棍試玩內容Belike:  \nTranslate\n632\n19\n8\n427",
+    "comment_text": "沒辦法起飛的蟲棍，這代根本改行當長槍了吧",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204050519_624",
+    "created_at": "2026-12-04 05:05:19"
   }
 ]
