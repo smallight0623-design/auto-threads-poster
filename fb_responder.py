@@ -7,12 +7,11 @@ import hashlib
 import datetime
 import asyncio
 import requests
-from playwright.async_api import async_playwright
-
 import account_manager
 import ai_engine
 import ig_manager
 import fb_analytics
+import facebook_playwright
 
 if sys.platform == "win32":
     try:
@@ -140,18 +139,10 @@ def reply_fb_page_comments_and_dms(acc_id: str, acc: dict, products: list, confi
 
 
 async def _launch_fb_context(playwright, resolved_session: str):
-    browser = await playwright.chromium.launch(
-        headless=True,
-        args=["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-notifications"]
+    _async_pw, use_pr = facebook_playwright.get_fb_async_playwright()
+    return await facebook_playwright.open_fb_browser_context(
+        playwright, session_file=resolved_session, is_headless=True, use_patchright=use_pr
     )
-    context = await browser.new_context(
-        storage_state=resolved_session,
-        user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-        viewport={"width": 1280, "height": 900}
-    )
-    page = await context.new_page()
-    await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
-    return browser, context, page
 
 
 async def _submit_fb_comment(page, reply_text: str) -> bool:
@@ -200,7 +191,8 @@ async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, pro
     replied_cmts = _load_state(acc_id, "fb_replied_comments.json", {})
     replied_count = 0
 
-    async with async_playwright() as p:
+    async_pw, _use_pr = facebook_playwright.get_fb_async_playwright()
+    async with async_pw() as p:
         browser, _context, page = await _launch_fb_context(p, resolved_session)
 
         try:
@@ -290,7 +282,8 @@ async def patrol_fb_groups_playwright(
     random.shuffle(groups_pool)
     groups_to_scan = groups_pool[:2]
 
-    async with async_playwright() as p:
+    async_pw, _use_pr = facebook_playwright.get_fb_async_playwright()
+    async with async_pw() as p:
         browser, _context, page = await _launch_fb_context(p, resolved_session)
         try:
             for g_url in groups_to_scan:
@@ -407,7 +400,8 @@ async def _ensure_next_group_joined_with_cooldown(
     if not resolved_session or not os.path.exists(resolved_session):
         return joined
 
-    async with async_playwright() as p:
+    async_pw, _use_pr = facebook_playwright.get_fb_async_playwright()
+    async with async_pw() as p:
         browser, _context, page = await _launch_fb_context(p, resolved_session)
         try:
             await page.goto(next_target, wait_until="domcontentloaded", timeout=28000)
@@ -450,15 +444,120 @@ async def _ensure_next_group_joined_with_cooldown(
     return joined
 
 
+async def reply_fb_personal_dms_playwright(acc_id: str, session_file: str, products: list, config: dict, max_replies: int = 3) -> int:
+    """
+    透過 Patchright / Playwright 巡檢個人 Facebook Messenger 私訊與陌生訊息要求：
+    跳過數週前舊訊息與自己最後發出的對話，對新進買家私訊以 AI 客服回覆並記錄歷史避免重複回覆。
+    """
+    resolved_session = account_manager.materialize_session_file(
+        session_file, "FACEBOOK_SESSION_DATA", "facebook_session.json"
+    )
+    if not resolved_session or not os.path.exists(resolved_session):
+        return 0
+
+    dm_state = _load_state(acc_id, "fb_personal_dm_history.json", {"replied_hashes": [], "threads": {}})
+    replied_hashes = set(dm_state.get("replied_hashes", []))
+    sent_count = 0
+
+    async_pw, _use_pr = facebook_playwright.get_fb_async_playwright()
+    async with async_pw() as p:
+        browser, _context, page = await _launch_fb_context(p, resolved_session)
+        try:
+            for inbox_url in ["https://www.facebook.com/messages/t/", "https://www.facebook.com/messages/requests/"]:
+                if sent_count >= max_replies:
+                    break
+                try:
+                    await page.goto(inbox_url, wait_until="domcontentloaded", timeout=28000)
+                    await asyncio.sleep(3.5)
+                    if "login" in page.url or "checkpoint" in page.url:
+                        print("⚠️ [FB 個人私訊] Session 已失效或需驗證，跳過私訊巡檢。")
+                        break
+
+                    close_modal = page.locator("div[role='dialog'] [aria-label='關閉'], div[role='dialog'] [aria-label='Close'], div[role='dialog'] [aria-label='Tutup']").first
+                    if await close_modal.count() > 0:
+                        await close_modal.click()
+                        await asyncio.sleep(0.8)
+
+                    threads = await page.evaluate(r'''() => {
+                        const links = Array.from(document.querySelectorAll('a[href*="/messages/t/"], a[href*="/messages/e2ee/t/"]'));
+                        const out = [];
+                        const seen = new Set();
+                        for (const a of links) {
+                            const href = (a.href || '').split('?')[0];
+                            if (!href || seen.has(href)) continue;
+                            const txt = (a.innerText || '').replace(/\s+/g, ' ').trim();
+                            if (!txt) continue;
+                            if (/\d+\s*(minggu|bulan|tahun|週|個月|年|week|month|year)/i.test(txt)) continue;
+                            seen.add(href);
+                            out.push({ href, snippet: txt });
+                            if (out.length >= 5) break;
+                        }
+                        return out;
+                    }''')
+
+                    for th in threads:
+                        if sent_count >= max_replies:
+                            break
+                        await page.goto(th["href"], wait_until="domcontentloaded", timeout=25000)
+                        await asyncio.sleep(2.5)
+                        if "login" in page.url or "checkpoint" in page.url:
+                            break
+
+                        body_pin = await page.evaluate("() => /PIN untuk mengakses|Enter PIN|輸入 PIN/i.test((document.body.innerText||'').slice(0,800))")
+                        if body_pin:
+                            continue
+
+                        last_msg = await page.evaluate(r'''() => {
+                            const main = document.querySelector('div[role="main"]');
+                            if (!main) return '';
+                            const rows = Array.from(main.querySelectorAll('div[role="row"], div[dir="auto"]'));
+                            const texts = rows.map(r => (r.innerText || '').trim()).filter(t => t && t.length >= 2 && t.length < 300);
+                            return texts.length ? texts[texts.length - 1] : '';
+                        }''')
+                        if not last_msg or any(last_msg.startswith(pfx) for pfx in ("你已傳送", "You sent", "Anda mengirim", "Anda:")):
+                            continue
+
+                        past = dm_state.get("threads", {}).get(th["href"], [])
+                        if past and past[-1].get("text") == last_msg:
+                            continue
+
+                        m_hash = hashlib.md5(f"{th['href']}::{last_msg}".encode("utf-8")).hexdigest()[:16]
+                        if m_hash in replied_hashes:
+                            continue
+
+                        reply = ai_engine.generate_sales_support_reply("Facebook 個人私訊", last_msg, products, config, conversation_history=past)
+                        if not reply:
+                            continue
+
+                        box = page.locator("div[role='main'] div[role='textbox']").first
+                        if await box.count() > 0:
+                            await box.click()
+                            await page.keyboard.type(reply, delay=20)
+                            await page.keyboard.press("Enter")
+                            await asyncio.sleep(2.5)
+                            sent_count += 1
+                            replied_hashes.add(m_hash)
+                            past.append({"role": "buyer", "text": last_msg})
+                            past.append({"role": "seller", "text": reply})
+                            dm_state.setdefault("threads", {})[th["href"]] = past[-10:]
+                            print(f"📩 [FB 個人私訊回覆] {last_msg[:25]} ➔ {reply}")
+                except Exception as ie:
+                    print(f"⚠️ [FB 個人私訊] 檢查 {inbox_url} 異常: {ie}")
+        finally:
+            await browser.close()
+
+    dm_state["replied_hashes"] = list(replied_hashes)[-400:]
+    _save_state(acc_id, "fb_personal_dm_history.json", dm_state)
+    return sent_count
+
+
 async def run_fb_commerce_cycle(acc_id: str) -> dict:
     """
     Facebook 商業完整營運週期：
     1. 安全分批申請加入尚未加入之目標社團（每次最多 1 個、間隔 >= 3 小時）
     2. 檢查上週熱門時段每日 4 個隨機發文排程，優先針對已加入社團發布 AI 差異化文案
-    3. 執行 FB 粉專 API 留言/私訊回覆 ＋ 社團自家貼文留言回覆 ＋ 社團貼文海巡搭話聊天
+    3. 執行 FB 粉專 API 留言/私訊回覆 ＋ 社團自家貼文留言回覆 ＋ 社團海巡搭話 ＋ 個人 Messenger 私訊回覆
     """
-    import facebook_playwright
-
     acc = account_manager.get_account(acc_id)
     if not acc:
         return {"success": False, "error": f"找不到帳號 {acc_id}"}
@@ -524,7 +623,7 @@ async def run_fb_commerce_cycle(acc_id: str) -> dict:
         except Exception as fe:
             print(f"⚠️ [FB 社團排程發文] 執行失敗: {fe}")
 
-    # 2. 自動回覆粉專留言/私訊（Graph API）、自家社團貼文留言、以及海巡別人貼文互動
+    # 2. 自動回覆粉專留言/私訊（Graph API）、自家社團貼文留言、海巡別人貼文、以及個人 Messenger 私訊
     page_res = reply_fb_page_comments_and_dms(acc_id, acc, products, cfg)
     group_cmt_count = await reply_fb_group_comments_playwright(acc_id, session_file, products, cfg)
     patrol_count = 0
@@ -538,6 +637,7 @@ async def run_fb_commerce_cycle(acc_id: str) -> dict:
             max_comments=int(acc.get("fb_patrol_single_limit") or 2),
             daily_limit=int(acc.get("fb_patrol_daily_limit") or 6),
         )
+    personal_dm_count = await reply_fb_personal_dms_playwright(acc_id, session_file, products, cfg)
 
     return {
         "success": True,
@@ -545,4 +645,5 @@ async def run_fb_commerce_cycle(acc_id: str) -> dict:
         "page_api_res": page_res,
         "group_comments_replied": group_cmt_count,
         "group_patrol_commented": patrol_count,
+        "personal_dms_replied": personal_dm_count,
     }

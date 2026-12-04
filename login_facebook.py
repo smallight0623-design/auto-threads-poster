@@ -2,7 +2,6 @@ import asyncio
 import os
 import sys
 import subprocess
-from playwright.async_api import async_playwright
 
 if sys.platform == "win32":
     try:
@@ -11,22 +10,36 @@ if sys.platform == "win32":
     except Exception:
         pass
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except Exception:
+    pass
+
+import facebook_playwright
+
 SESSION_FILE = "facebook_session.json"
 
 async def main():
     print("=" * 65)
     print(" 🚀【Facebook 矩陣社群帳號 — 一鍵 Session Cookie 登入工具】")
     print("=" * 65)
+    proxy_cfg = facebook_playwright.get_fb_proxy_config()
+    if proxy_cfg:
+        print(f"🌐 已偵測到台灣靜態 Proxy ({proxy_cfg['server']})，將強制透過該固定 IP 登入確保與雲端同 IP！")
     print("即將為您彈出 Chrome 瀏覽器視窗，請在視窗內登入您的 Facebook 帳號。")
     print("（若有簡訊雙重驗證或通知驗證，請在瀏覽器內正常點擊核准）\n")
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=False,
-            args=["--start-maximized"]
-        )
-        context = await browser.new_context(no_viewport=True)
+    async_pw, use_pr = facebook_playwright.get_fb_async_playwright()
+    async with async_pw() as p:
+        launch_kwargs = {"headless": False, "args": ["--start-maximized"]}
+        if proxy_cfg:
+            launch_kwargs["proxy"] = proxy_cfg
+        browser = await p.chromium.launch(**launch_kwargs)
+        context = await browser.new_context(no_viewport=True, locale="zh-TW")
         page = await context.new_page()
+        if not use_pr:
+            await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
 
         print("[步驟 1/3] 正在開啟 Facebook 登入頁面...")
         await page.goto("https://www.facebook.com/")
@@ -36,6 +49,9 @@ async def main():
 
         print("\n[步驟 3/3] 正在擷取 Session 與 Cookie...")
         await context.storage_state(path=SESSION_FILE)
+        acc_fb_sess = os.path.join("accounts", "acc_fb_groups", "facebook_session.json")
+        if os.path.isdir(os.path.dirname(acc_fb_sess)):
+            await context.storage_state(path=acc_fb_sess)
         
         session_text = ""
         try:

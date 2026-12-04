@@ -130,7 +130,7 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
         import fb_responder
         res = await fb_responder.run_fb_commerce_cycle(acc_id)
         if res.get("success"):
-            account_manager.update_account_status(acc_id, "FB 營運完成", f"社團發文={res.get('group_posted')}, 社團回文={res.get('group_comments_replied', 0)}, 社團海巡={res.get('group_patrol_commented', 0)}", state="SUCCESS")
+            account_manager.update_account_status(acc_id, "FB 營運完成", f"社團發文={res.get('group_posted')}, 社團回文={res.get('group_comments_replied', 0)}, 社團海巡={res.get('group_patrol_commented', 0)}, 個人私訊={res.get('personal_dms_replied', 0)}", state="SUCCESS")
         return True
 
     account_manager.update_account_status(acc_id, "初始化", f"正在檢查 {target_platform} Session 與工作台設定...")
@@ -316,7 +316,7 @@ async def main():
     args = parser.parse_args()
 
     if args.check_fb:
-        from playwright.async_api import async_playwright
+        import facebook_playwright
         fb_acc = account_manager.get_account("acc_fb_groups") or {}
         sess_path = account_manager.materialize_session_file(
             os.path.join("accounts", "acc_fb_groups", "facebook_session.json"),
@@ -326,13 +326,14 @@ async def main():
         if not sess_path or not os.path.exists(sess_path):
             print("❌ 找不到有效 Facebook Session！")
             return
-        ua = fb_acc.get("user_agent") or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/152.0.0.0 Safari/537.36"
+        ua = fb_acc.get("user_agent") or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
         groups = fb_acc.get("target_fb_groups") or []
-        async with async_playwright() as p:
-            browser = await p.chromium.launch(headless=True, args=["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-notifications"])
-            ctx = await browser.new_context(storage_state=sess_path, user_agent=ua, viewport={"width": 1280, "height": 900})
-            page = await ctx.new_page()
-            await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
+        async_pw, use_pr = facebook_playwright.get_fb_async_playwright()
+        print(f"🌐 [FB Check] 引擎={'Patchright' if use_pr else 'Playwright'} | Proxy={'已掛載台灣代理' if facebook_playwright.get_fb_proxy_config() else '未使用 Proxy'}")
+        async with async_pw() as p:
+            browser, _ctx, page = await facebook_playwright.open_fb_browser_context(
+                p, session_file=sess_path, is_headless=True, user_agent=ua, use_patchright=use_pr
+            )
             await page.goto("https://www.facebook.com/me", wait_until="domcontentloaded", timeout=25000)
             await asyncio.sleep(3)
             title = await page.title()

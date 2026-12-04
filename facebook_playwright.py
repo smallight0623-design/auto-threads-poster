@@ -1,7 +1,7 @@
 import os
 import sys
 import asyncio
-from playwright.async_api import async_playwright
+from urllib.parse import urlparse, unquote
 
 if sys.platform == "win32":
     try:
@@ -10,30 +10,76 @@ if sys.platform == "win32":
     except Exception:
         pass
 
+
+def get_fb_async_playwright():
+    """優先載入防偵測 Patchright，未安裝時平滑回退標準 Playwright"""
+    try:
+        from patchright.async_api import async_playwright as pr_async_playwright
+        return pr_async_playwright, True
+    except ImportError:
+        from playwright.async_api import async_playwright as pw_async_playwright
+        return pw_async_playwright, False
+
+
+def get_fb_proxy_config() -> dict:
+    """從環境變數 FB_PROXY_URL 解析靜態住宅/ISP 代理設定 (支援 http://user:pass@ip:port)"""
+    raw = (os.getenv("FB_PROXY_URL") or "").strip()
+    if not raw:
+        return None
+    if "://" not in raw:
+        raw = f"http://{raw}"
+    parsed = urlparse(raw)
+    if not parsed.hostname or not parsed.port:
+        return None
+    proxy_cfg = {"server": f"{parsed.scheme}://{parsed.hostname}:{parsed.port}"}
+    if parsed.username:
+        proxy_cfg["username"] = unquote(parsed.username)
+    if parsed.password:
+        proxy_cfg["password"] = unquote(parsed.password)
+    return proxy_cfg
+
+
+async def open_fb_browser_context(p, session_file: str = None, is_headless: bool = True, user_agent: str = None, use_patchright: bool = True):
+    """建立套用台灣靜態 Proxy 與防偵測設定的 FB 瀏覽器與分頁"""
+    proxy_cfg = get_fb_proxy_config()
+    launch_kwargs = {
+        "headless": is_headless,
+        "args": ["--no-sandbox", "--disable-notifications"],
+    }
+    if not use_patchright:
+        launch_kwargs["args"].append("--disable-blink-features=AutomationControlled")
+    if proxy_cfg:
+        launch_kwargs["proxy"] = proxy_cfg
+
+    browser = await p.chromium.launch(**launch_kwargs)
+    ctx_kwargs = {
+        "user_agent": user_agent or "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+        "viewport": {"width": 1280, "height": 900},
+        "locale": "zh-TW",
+    }
+    if session_file and os.path.exists(session_file):
+        ctx_kwargs["storage_state"] = session_file
+
+    context = await browser.new_context(**ctx_kwargs)
+    page = await context.new_page()
+    if not use_patchright:
+        await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
+    return browser, context, page
+
+
 async def post_to_facebook(text: str, media_path: str = None, session_file: str = "facebook_session.json", is_headless: bool = True):
     """
-    透過 Playwright 自動載入 Session Cookie 並發布貼文至 Facebook。
+    透過 Patchright / Playwright 自動載入 Session Cookie 並發布貼文至 Facebook。
     支援純文字、高畫質相片、影片自動上傳。
     """
     if not os.path.exists(session_file):
         raise FileNotFoundError(f"找不到 Facebook Session 檔案：{session_file}，請先執行登入工具匯入 Cookie！")
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=is_headless,
-            args=[
-                "--disable-blink-features=AutomationControlled",
-                "--no-sandbox",
-                "--disable-notifications"
-            ]
+    async_pw, use_pr = get_fb_async_playwright()
+    async with async_pw() as p:
+        browser, _context, page = await open_fb_browser_context(
+            p, session_file=session_file, is_headless=is_headless, use_patchright=use_pr
         )
-        context = await browser.new_context(
-            storage_state=session_file,
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-            viewport={"width": 1280, "height": 900}
-        )
-        page = await context.new_page()
-        await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
 
         print("正在載入 Facebook 首頁...")
         await page.goto("https://www.facebook.com/", wait_until="domcontentloaded", timeout=30000)
@@ -158,18 +204,11 @@ async def post_to_facebook_group(group_url: str, text: str, media_path: str = No
     if not resolved_session or not os.path.exists(resolved_session):
         raise FileNotFoundError(f"找不到有效 Facebook Session（{session_file} / FACEBOOK_SESSION_DATA）！")
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=is_headless,
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox", "--disable-notifications"]
+    async_pw, use_pr = get_fb_async_playwright()
+    async with async_pw() as p:
+        browser, _context, page = await open_fb_browser_context(
+            p, session_file=resolved_session, is_headless=is_headless, use_patchright=use_pr
         )
-        context = await browser.new_context(
-            storage_state=resolved_session,
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-            viewport={"width": 1280, "height": 900}
-        )
-        page = await context.new_page()
-        await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
 
         captured_permalink = {"url": ""}
 
