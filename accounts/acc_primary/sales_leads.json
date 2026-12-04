@@ -782,5 +782,19 @@
     "error": null,
     "id": "lead_20261204001421_291",
     "created_at": "2026-12-04 00:14:21"
+  },
+  {
+    "post_url": "https://www.threads.net/@bhead6124/post/DVLIScjEeEN",
+    "author": "bhead6124",
+    "keyword": "魔物獵人",
+    "post_snippet": "bhead6124\n02/25/26\n魔物獵人荒野新的史萊姆任務看似簡單\n但我跳下去還不到十秒就貓了😂😂😂  \nTranslate\n213\n7\n216",
+    "comment_text": "哈哈這隻超陰險，剛跳下去視角還沒轉好就吃大招超正常😂 建議先拿塞滿精靈加護的保命裝去摸熟前搖，不要急著貪刀。單刷容錯率真的太低，後來我晚上都跟 DC 語音認識的獵友固定組隊，有人幫忙報招跟撒粉塵真的輕鬆超多！",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "新任務難度高秒貓",
+    "status": "success",
+    "error": null,
+    "id": "lead_20261204011843_379",
+    "created_at": "2026-12-04 01:18:43"
   }
 ]
