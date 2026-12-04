@@ -7,54 +7,63 @@
   "accounts": [
     {
       "id": "acc_primary",
-      "name": "dinosaur.56467484 (魔物獵人)",
+      "name": "dinosaur.56467484 (傳說對決)",
       "enabled": true,
       "target_region": "台灣 (繁體中文)",
-      "game_name": "Monster Hunter Wilds",
+      "game_name": "傳說對決",
       "source_platform": "巴哈姆特",
-      "subreddit": "MonsterHunter",
+      "subreddit": "",
       "min_upvotes": 100,
+      "x_min_likes": 0,
+      "bahamut_min_gp": 5,
+      "fb_source_min_likes": 0,
       "created_at": "2026-11-12 14:06:44",
       "target_platform": "Threads",
       "discovery_mode": "rising",
-      "custom_tags": "#魔物獵人旅人 #魔物獵人 #MonsterHunterWilds",
+      "custom_tags": "#傳說對決 #AoV #傳說對決日常",
       "source_platforms": [
         "X",
-        "Twitch",
-        "YouTube"
+        "巴哈姆特",
+        "Facebook"
       ],
       "curated_only": true,
       "curated_sources": {
         "x_handles": [
-          "monsterhunter",
-          "MH_Wilds"
+          "aovmodeling"
         ],
-        "youtube_channels": [
-          "https://www.youtube.com/@monsterhunter/shorts"
+        "bahamut_boards": [
+          "30518"
         ],
-        "twitch_channels": [
-          "capcomusa"
+        "fb_targets": [
+          "https://www.facebook.com/groups/1674779242824208/?locale=zh_TW"
         ],
+        "youtube_channels": [],
+        "twitch_channels": [],
         "threads_handles": [],
-        "bahamut_boards": [],
         "reddit_subreddits": []
       },
-      "target_threads_kols": [],
-      "community_name": "魔物獵人荒野開荒語音 Discord 群",
+      "target_threads_kols": [
+        "yz_aov_news"
+      ],
+      "community_name": "傳說對決開黑／估價／商人交流 Discord 群",
+      "community_benefit": "找人一起玩開黑排位、免費協助帳號估價、以及傳說對決商人與玩家交流取暖",
+      "community_link": "https://discord.gg/FK4kX8M7wA",
       "preferred_topics": [
-        "魔物獵人",
-        "MHWilds",
-        "配裝",
-        "攻略",
-        "武器",
-        "更新",
+        "傳說對決",
+        "AoV",
+        "造型",
+        "模組",
+        "排位",
+        "改版",
+        "出裝",
+        "奧義",
         "迷因"
       ],
       "viral_vault_min_likes": 80,
       "viral_vault_cooldown_days": 7,
       "patrol_sort_recent": true,
       "auto_like_own_comments": true,
-      "strategy_prompt": "先以熱門程度判別，然後思考對於我們受眾有沒有吸引力即可。",
+      "strategy_prompt": "以傳說對決造型拆包、改版情報、台灣巴哈與FB社團高共鳴討論為主，兼顧排位趣聞與帳號價值交流。",
       "schedule_type": "fixed_times",
       "interval_minutes": 95,
       "fixed_times": "08:45, 10:30, 12:15, 14:00, 16:00, 18:00, 19:45, 21:15, 22:45, 23:59",
@@ -64,18 +73,20 @@
       "fast_track_min_upvotes": 300,
       "cooldown_minutes": 45,
       "persona": {
-        "identity": "每天上班摸魚的大劍老獵犬",
-        "tone_style": "幽默、自嘲、熱血、愛用玩家社群黑話與生活感",
-        "catchphrase": "假單已經送出去了",
-        "current_bio": "🎮 每天上班摸魚的老獵犬 ｜ 專抓全網最頂高光與極限貓車\n怕野團坐牢？進群組隊、連線語音、分享捏臉數據一起嗨 🍻\nhttps://discord.gg/wY9rsY8pV"
+        "identity": "愛逛排位又緊盯造型拆包的老傳說玩家",
+        "tone_style": "幽默、接地氣、懂台灣傳說排位黑話（凱撒/魔龍/奧義/魔紋/演員/連敗心態）、真誠好聊",
+        "catchphrase": "這把穩了結果隊友又演我",
+        "current_bio": "🎮 傳說對決造型拆包／改版情報／巴哈與社團爆文日常\n🤝 找人開黑一起玩｜協助帳號估價｜傳說商人交流取暖群 👇\nhttps://discord.gg/FK4kX8M7wA"
       },
       "comment_agent_enabled": true,
       "comment_daily_limit": 15,
       "comment_single_limit": 2,
       "comment_keywords": [
-        "魔物獵人",
-        "MHWilds",
-        "魔物獵人荒野"
+        "傳說對決",
+        "AoV",
+        "Garena傳說對決",
+        "傳說排位",
+        "傳說造型"
       ]
     },
     {

@@ -36,7 +36,7 @@ def call_ai_proxy(original_text: str, config: dict) -> str:
      {custom_tags}"""
     else:
         hashtag_instruction = f"""4. 【演算法爆款主題標籤（Hashtags）】：
-   - Threads 與 FB 演算法極度看重主題標籤！請在文案最末尾另起一行，依據【{game_name}】與【{target_region}】，自動精準附上 2~3 個該遊戲在該地區最熱門的搜尋主題標籤（例如：#魔物獵人旅人 #魔物獵人 等），最大化擴散觸及率。"""
+   - Threads 與 FB 演算法極度看重主題標籤！請在文案最末尾另起一行，依據【{game_name}】與【{target_region}】，自動精準附上 2~3 個該遊戲在該地區最熱門的搜尋主題標籤（例如：#傳說對決 #AoV 等），最大化擴散觸及率。"""
 
     system_prompt = f"""
 你是一位全球頂級的跨國社群與遊戲在地化翻譯專家。

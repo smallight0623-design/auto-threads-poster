@@ -15,9 +15,22 @@ async def _extract_threads_posts_from_page(page, min_likes: int, required_handle
     raw_posts = await page.eval_on_selector_all(
         "div[data-pressable-container='true']",
         """containers => containers.map((c, idx) => {
+            const link = c.querySelector('a[href*="/post/"]') || c.querySelector('a[href*="/@"]');
+            const permalink = link ? link.href : '';
+            const authorMatch = permalink.match(/\\/@([^\\/]+)/);
+            const authorHandle = authorMatch ? authorMatch[1] : '';
+
             const textNodes = c.querySelectorAll('span[dir="auto"]');
-            let rawLines = Array.from(textNodes).map(s => s.innerText.trim()).filter(Boolean);
-            let contentLines = rawLines.filter(line => !/^\\d+$/.test(line) && !line.includes('•') && line.length > 1);
+            let rawLines = Array.from(textNodes)
+                .map(s => (s.innerText || '').replace(/\\u00a0/g, ' ').trim())
+                .filter(Boolean);
+            let contentLines = rawLines.filter(line => {
+                if (!line || line.length <= 1) return false;
+                if (authorHandle && line.toLowerCase() === authorHandle.toLowerCase()) return false;
+                if (/^(\\d+(\\.\\d+)?[kKmM]?|\\d+[smhdw]|\\d+(?:分鐘|小時|天|週)|\\/|Translate|翻譯年糕|翻譯|更多)$/i.test(line)) return false;
+                if (line.includes('•')) return false;
+                return true;
+            });
 
             const img = c.querySelector('img[src*="cdninstagram"], img[src*="fbcdn"]');
             const video = c.querySelector('video[src]');
@@ -43,11 +56,6 @@ async def _extract_threads_posts_from_page(page, min_likes: int, required_handle
                     break;
                 }
             }
-
-            const link = c.querySelector('a[href*="/post/"]') || c.querySelector('a[href*="/@"]');
-            const permalink = link ? link.href : '';
-            const authorMatch = permalink.match(/\\/@([^\\/]+)/);
-            const authorHandle = authorMatch ? authorMatch[1] : '';
 
             return {
                 id: permalink ? ('th_' + permalink.split('/').filter(Boolean).pop()) : ('th_post_' + idx),

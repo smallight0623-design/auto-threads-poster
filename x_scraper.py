@@ -12,44 +12,76 @@ if sys.platform == "win32":
         pass
 
 async def _extract_x_posts_from_page(page, min_likes: int, required_handle: str = "") -> list:
-    """從已載入的 X (Twitter) 頁面提取貼文資料並依讚數與帳號白名單過濾"""
+    """從已載入的 X (Twitter) 頁面提取貼文資料並依讚數與帳號白名單過濾 (兼容新版 <article> DOM)"""
     raw_tweets = await page.eval_on_selector_all(
-        "article[data-testid='tweet']",
+        "article",
         """tweets => tweets.map((t, idx) => {
             const textEl = t.querySelector('[data-testid=\"tweetText\"]');
-            const fullText = textEl ? textEl.innerText.trim() : '';
+            let fullText = textEl ? textEl.innerText.trim() : '';
+            if (!fullText) {
+                const langEls = Array.from(t.querySelectorAll('[lang]'))
+                    .map(el => (el.innerText || '').trim())
+                    .filter(Boolean);
+                if (langEls.length > 0) {
+                    fullText = langEls.join('\\n');
+                }
+            }
 
-            const img = t.querySelector('[data-testid=\"tweetPhoto\"] img');
-            const video = t.querySelector('video[src]');
+            // 連結與 ID (優先取乾淨 /<user>/status/<id> 連結，排除 /analytics /photo 等尾綴)
+            const statusLinks = Array.from(t.querySelectorAll('a[href*=\"/status/\"]'))
+                .map(a => a.getAttribute('href') || '');
+            let cleanHref = '';
+            for (const h of statusLinks) {
+                const m = h.match(/^(\\/[^\\/]+\\/status\\/\\d+)/i);
+                if (m) {
+                    cleanHref = m[1];
+                    break;
+                }
+            }
+            const permalink = cleanHref ? ('https://x.com' + cleanHref) : '';
+            const tweetId = cleanHref ? ('x_' + cleanHref.split('/status/').pop()) : ('x_tweet_' + idx);
+            const authorMatch = cleanHref.match(/^\\/([^\\/]+)\\/status\\//i);
+            const authorHandle = authorMatch ? authorMatch[1] : '';
+
+            // 媒體檢測 (影片 blob URL 改以推文 permalink 供 yt-dlp 下載實體 mp4)
+            const img = t.querySelector('[data-testid=\"tweetPhoto\"] img, img[src*=\"pbs.twimg.com/media\"]');
+            const video = t.querySelector('video');
             let mediaType = 'TEXT';
             let mediaUrl = null;
 
-            if (video && video.src) {
+            if (video) {
+                const vsrc = video.getAttribute('src') || '';
                 mediaType = 'VIDEO';
-                mediaUrl = video.src;
+                mediaUrl = (vsrc && !vsrc.startsWith('blob:')) ? vsrc : (permalink || null);
             } else if (img && img.src) {
                 mediaType = 'IMAGE';
                 mediaUrl = img.src;
             }
 
-            const likeBtn = t.querySelector('[data-testid=\"like\"]');
+            // 讚數 (兼容 innerText 與 aria-label="12 Likes. Like")
             let likes = 0;
+            const likeBtn = t.querySelector('[data-testid=\"like\"], button[aria-label*=\"Like\"], button[aria-label*=\"喜歡\"]');
             if (likeBtn) {
-                const txt = likeBtn.innerText.trim();
-                if (/^\\d+(\\.\\d+)?[kKmM]?$/.test(txt)) {
-                    let multiplier = 1;
-                    if (txt.toLowerCase().includes('k')) multiplier = 1000;
-                    if (txt.toLowerCase().includes('m')) multiplier = 1000000;
-                    likes = Math.round(parseFloat(txt) * multiplier);
-                }
+                const txt = (likeBtn.innerText || '').trim();
+                const aria = (likeBtn.getAttribute('aria-label') || '').trim();
+                const parseCount = (s) => {
+                    if (/^\\d+(\\.\\d+)?[kKmM]?$/.test(s)) {
+                        let mult = 1;
+                        if (s.toLowerCase().includes('k')) mult = 1000;
+                        if (s.toLowerCase().includes('m')) mult = 1000000;
+                        return Math.round(parseFloat(s) * mult);
+                    }
+                    const am = s.match(/(\\d+(?:\\.\\d+)?[kKmM]?)\\s*(?:Like|喜歡)/i);
+                    if (am) {
+                        let mult = 1;
+                        if (am[1].toLowerCase().includes('k')) mult = 1000;
+                        if (am[1].toLowerCase().includes('m')) mult = 1000000;
+                        return Math.round(parseFloat(am[1]) * mult);
+                    }
+                    return 0;
+                };
+                likes = parseCount(txt) || parseCount(aria);
             }
-
-            const link = t.querySelector('a[href*=\"/status/\"]');
-            const href = link ? (link.getAttribute('href') || '') : '';
-            const permalink = href ? ('https://x.com' + href) : '';
-            const tweetId = permalink ? ('x_' + permalink.split('/status/').pop().split('?')[0]) : ('x_tweet_' + idx);
-            const authorMatch = href.match(/^\\/([^\\/]+)\\/status\\//i);
-            const authorHandle = authorMatch ? authorMatch[1] : '';
 
             return {
                 id: tweetId,
@@ -146,9 +178,10 @@ async def fetch_top_x_tweets(query: str, min_likes: int = 50, session_file: str 
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=25000)
             try:
-                await page.wait_for_selector("article[data-testid='tweet']", timeout=12000)
+                await page.wait_for_selector("article", timeout=12000)
             except Exception:
                 pass
+            await page.mouse.wheel(0, 600)
             await page.wait_for_timeout(2000)
         except Exception as e:
             await browser.close()
@@ -204,16 +237,27 @@ async def fetch_x_user_tweets(handles: list, min_likes: int = 20, session_file: 
                 try:
                     await page.goto(profile_url, wait_until="domcontentloaded", timeout=25000)
                     try:
-                        await page.wait_for_selector("article[data-testid='tweet']", timeout=10000)
+                        await page.wait_for_selector("article", timeout=12000)
                     except Exception:
                         pass
-                    await page.wait_for_timeout(1800)
+                    await page.mouse.wheel(0, 700)
+                    await page.wait_for_timeout(2200)
 
                     if "login" in page.url:
                         print("⚠️ [X Curated] X 需要有效 Cookie 才能讀取帳號主頁，中止抓取。")
                         break
 
                     user_posts = await _extract_x_posts_from_page(page, min_likes=min_likes, required_handle=handle)
+                    if not user_posts:
+                        # 備援：若主頁剛渲染未完成，使用 X 最新搜尋 from:handle
+                        search_fallback = f"https://x.com/search?q=from%3A{urllib.parse.quote(handle)}&f=live"
+                        await page.goto(search_fallback, wait_until="domcontentloaded", timeout=20000)
+                        try:
+                            await page.wait_for_selector("article", timeout=8000)
+                        except Exception:
+                            pass
+                        await page.wait_for_timeout(1800)
+                        user_posts = await _extract_x_posts_from_page(page, min_likes=min_likes, required_handle=handle)
                     count_added = 0
                     for up in user_posts:
                         if up["id"] not in seen_ids:

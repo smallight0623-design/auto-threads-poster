@@ -368,10 +368,17 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
                         continue
 
                     p_lower = p_text.lower()
-                    offtopic_markers = [
-                        "荒野亂鬥", "brawl stars", "brawlstars", "荒野行動",
-                        "dragonwilds", "runescape", "曠野之息", "王國之淚", "超級細胞", "supercell"
-                    ]
+                    if "魔物" in game_name or "monster hunter" in game_name.lower():
+                        offtopic_markers = [
+                            "荒野亂鬥", "brawl stars", "brawlstars", "荒野行動",
+                            "dragonwilds", "runescape", "曠野之息", "王國之淚", "超級細胞", "supercell"
+                        ]
+                    elif "傳說" in game_name or "aov" in game_name.lower():
+                        offtopic_markers = [
+                            "荒野亂鬥", "brawl stars", "第五人格", "原神", "鳴潮", "絕區零", "楓之谷", "特戰英豪"
+                        ]
+                    else:
+                        offtopic_markers = []
                     if any(m in p_lower for m in offtopic_markers):
                         print(f"⏭️ [海巡過濾] 跳過非目標遊戲貼文 @{p_author}: {p_text[:40]}...")
                         continue
@@ -407,9 +414,15 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
                     is_lead = intent_res.get("should_reply", False)
                     intent_score = intent_res.get("intent_score", 3)
                     pain_point = intent_res.get("pain_point", "")
-                    community_name = acc.get("community_name") or "魔物獵人開荒語音 Discord 群"
+                    community_name = acc.get("community_name") or f"{game_name} 交流 Discord 群"
+                    community_benefit = acc.get("community_benefit") or "找人一起玩、協助帳號估價與同好商人交流取暖"
+                    product_ctx = {
+                        "name": community_name,
+                        "benefit": community_benefit,
+                        "access_method": f"個人主頁 Bio 有專屬進群連結 ({acc.get('community_link', '')})"
+                    }
                     invite_hint = (
-                        f"若對話非常適合（例如找人組隊/問攻略/怕野團坐牢），可順勢用同好聊天語氣提起自己常駐的「{community_name}」（提醒主頁 Bio 有連結，勿貼網址）"
+                        f"若對話非常適合（例如想找人組隊開黑、問帳號估價/買賣或單排交流），可順勢用同好口吻提及自己常駐的「{community_name}」（可說 {community_benefit}，提醒主頁 Bio 有連結，勿直接貼網址）"
                         if (intent_score >= 3 or is_lead) else ""
                     )
 
@@ -421,6 +434,7 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
                             pain_point=pain_point,
                             game_name=game_name,
                             config=global_cfg,
+                            product_context=product_ctx,
                             web_context=web_ctx,
                             kol_references=matched_kol_refs
                         )

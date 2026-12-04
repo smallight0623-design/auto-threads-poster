@@ -176,7 +176,7 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
                     print(f"[{acc_id}] ⏭️ curated_only 已開啟且尚未設定 threads_handles，略過 Threads 泛搜尋")
 
             elif "x" in src_name.lower() or "twitter" in src_name.lower():
-                x_threshold = min(int(min_upvotes or 100), 25)
+                x_threshold = int(account["x_min_likes"]) if account.get("x_min_likes") is not None else min(int(min_upvotes or 100), 15)
                 x_session = os.path.join(os.path.dirname(session_path), "x_session.json") if session_path else "x_session.json"
                 if not os.path.exists(x_session) and os.path.exists("x_session.json"):
                     x_session = "x_session.json"
@@ -191,10 +191,11 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
                     print(f"[{acc_id}] ⏭️ curated_only 已開啟且尚未設定 x_handles，略過 X 泛搜尋")
 
             elif "巴哈" in src_name or "bahamut" in src_name.lower():
-                baha_threshold = min(int(min_upvotes or 100), 5)
+                baha_threshold = int(account["bahamut_min_gp"]) if account.get("bahamut_min_gp") is not None else min(int(min_upvotes or 100), 5)
                 baha_boards = curated_sources.get("bahamut_boards") or []
                 if baha_boards:
                     for brd in baha_boards:
+                        account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描巴哈姆特指定版塊 [bsn={brd}] (門檻 {baha_threshold} GP)...")
                         p_list.extend(await fetch_top_bahamut_posts(str(brd), min_gp=baha_threshold))
                 elif not curated_only:
                     account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描巴哈姆特哈啦板 [{game_name}] 本土爆文 (門檻 {baha_threshold} GP)...")
@@ -229,9 +230,10 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
             elif "facebook" in src_name.lower() or "fb" == src_name.lower():
                 fb_targets = curated_sources.get("fb_targets") or account.get("source_fb_targets") or []
                 if fb_targets:
+                    fb_min_likes = int(account.get("fb_source_min_likes") or 0)
                     fb_sess = os.path.join(os.path.dirname(session_path), "facebook_session.json") if session_path else "facebook_session.json"
                     account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描指定 Facebook 來源 ({len(fb_targets)} 個社團/粉專)...")
-                    p_list = await fetch_top_facebook_posts(fb_targets, session_file=fb_sess, limit=8)
+                    p_list = await fetch_top_facebook_posts(fb_targets, session_file=fb_sess, limit=8, min_likes=fb_min_likes)
 
             else: # 預設 Reddit
                 reddit_subs = curated_sources.get("reddit_subreddits") or ([] if curated_only else [subreddit])

@@ -492,11 +492,11 @@ async def run_daily_threads_learning(acc_id: str = "acc_primary", keywords: list
     if not session_file or not os.path.exists(session_file):
         return {"success": False, "error": "無有效 session.json"}
 
+    game_name = acc.get("game_name", "遊戲")
     if not keywords:
-        keywords = acc.get("comment_keywords") or ["魔物獵人", "MHWilds", "魔物獵人荒野"]
+        keywords = acc.get("comment_keywords") or ([game_name] if game_name else ["傳說對決", "AoV"])
 
     cfg = account_manager.get_global_settings()
-    game_name = acc.get("game_name", "遊戲")
     target_threads_kols = acc.get("target_threads_kols") or []
     viral_vault_min_likes = int(acc.get("viral_vault_min_likes") or 80)
     viral_vault_cooldown_days = int(acc.get("viral_vault_cooldown_days") or 7)

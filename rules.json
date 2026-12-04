@@ -75,12 +75,19 @@
       "condition": {
         "keywords_match": [
           "配裝",
+          "出裝",
+          "奧義",
+          "魔紋",
+          "造型",
+          "模組",
           "攻略",
           "打法",
           "弱點",
           "機制",
           "速刷",
           "開荒",
+          "排位",
+          "改版",
           "心得",
           "解說",
           "實測",
@@ -89,7 +96,8 @@
           "mechanic",
           "meta",
           "tips",
-          "tutorial"
+          "tutorial",
+          "skin"
         ]
       },
       "action": "PRIORITY_BOOST",
