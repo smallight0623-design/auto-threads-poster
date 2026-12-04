@@ -2,6 +2,7 @@ import os
 import sys
 import json
 import time
+import hashlib
 import urllib.parse
 import datetime
 import random
@@ -19,6 +20,80 @@ if sys.platform == "win32":
         pass
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+
+def _promo_detected_in_text(text: str) -> bool:
+    """檢查留言是否已含社群 / Discord / 估價邀請（避免同對話重複推銷）"""
+    low = (text or "").lower()
+    markers = ("discord", "dc", "估價", "主頁", "個人檔案", "取暖群", "交流群")
+    return any(m in low for m in markers)
+
+
+def get_conversations_path(acc_id: str) -> str:
+    acc_dir = os.path.join(BASE_DIR, "accounts", acc_id)
+    os.makedirs(acc_dir, exist_ok=True)
+    return os.path.join(acc_dir, "thread_conversations.json")
+
+
+def load_thread_conversations(acc_id: str) -> dict:
+    fpath = get_conversations_path(acc_id)
+    if os.path.exists(fpath):
+        try:
+            with open(fpath, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data if isinstance(data, dict) else {}
+        except Exception:
+            pass
+    return {}
+
+
+def save_thread_conversations(acc_id: str, convs: dict):
+    fpath = get_conversations_path(acc_id)
+    # 最多保留最近 120 個對話串
+    if len(convs) > 120:
+        sorted_items = sorted(convs.items(), key=lambda kv: kv[1].get("updated_at", ""))[-120:]
+        convs = dict(sorted_items)
+    with open(fpath, "w", encoding="utf-8") as f:
+        json.dump(convs, f, indent=2, ensure_ascii=False)
+
+
+def upsert_thread_conversation(
+    acc_id: str,
+    post_url: str,
+    op_author: str,
+    original_post: str,
+    new_turns: list,
+    promo_sent: bool = False,
+    replied_hash: str = ""
+):
+    convs = load_thread_conversations(acc_id)
+    key = post_url.lower()
+    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    existing = convs.get(key) or {
+        "post_url": post_url,
+        "op_author": op_author,
+        "original_post": original_post[:400],
+        "turns": [],
+        "promo_sent": False,
+        "follow_up_count": 0,
+        "replied_hashes": [],
+        "created_at": now_str,
+    }
+    turns = existing.setdefault("turns", [])
+    for t in new_turns:
+        if not turns or turns[-1].get("text") != t.get("text") or turns[-1].get("role") != t.get("role"):
+            turns.append(t)
+    existing["turns"] = turns[-12:]
+    if promo_sent:
+        existing["promo_sent"] = True
+    if replied_hash and replied_hash not in existing.setdefault("replied_hashes", []):
+        existing["replied_hashes"].append(replied_hash)
+        existing["replied_hashes"] = existing["replied_hashes"][-20:]
+    if len([t for t in turns if t.get("role") == "me"]) > 1:
+        existing["follow_up_count"] = len([t for t in turns if t.get("role") == "me"]) - 1
+    existing["updated_at"] = now_str
+    convs[key] = existing
+    save_thread_conversations(acc_id, convs)
 
 def get_comment_history_path(acc_id: str) -> str:
     acc_dir = os.path.join(BASE_DIR, "accounts", acc_id)
@@ -269,6 +344,287 @@ async def post_thread_reply(page, post_url: str, reply_text: str) -> dict:
         print(f"❌ [Threads 留言異常] {e}")
         return {"success": False, "error": str(e)}
 
+
+async def _post_reply_to_specific_comment(page, post_url: str, reply_text: str, container_index: int = -1) -> dict:
+    """
+    在 Threads 貼文頁針對「指定留言者容器 (container_index)」點擊回覆並送出跟進留言；
+    若找不到指定留言上的回覆按鈕，則平滑退回 post_thread_reply 確保訊息能順利送出。
+    """
+    if container_index < 0:
+        return await post_thread_reply(page, post_url, reply_text)
+
+    try:
+        if post_url not in page.url:
+            await page.goto(post_url, wait_until="domcontentloaded", timeout=25000)
+            await page.wait_for_timeout(2500)
+
+        clicked_nested = await page.evaluate(r'''({ idx }) => {
+            const containers = Array.from(document.querySelectorAll('div[data-pressable-container="true"], article, div[role="article"]'));
+            const target = containers[idx];
+            if (!target) return false;
+            target.scrollIntoView({ block: 'center' });
+            const replyBtn = target.querySelector('div[role="button"]:has(svg[aria-label*="Reply" i]), div[role="button"]:has(svg[aria-label*="回覆" i])');
+            if (replyBtn) {
+                replyBtn.click();
+                return true;
+            }
+            const textBtns = Array.from(target.querySelectorAll('div[role="button"], button, span'));
+            for (const b of textBtns) {
+                const txt = (b.innerText || '').trim();
+                if (txt === 'Reply' || txt === '回覆') {
+                    b.click();
+                    return true;
+                }
+            }
+            return false;
+        }''', {"idx": container_index})
+
+        if not clicked_nested:
+            return await post_thread_reply(page, post_url, reply_text)
+
+        await page.wait_for_timeout(1500)
+        textbox = page.locator('div[role="textbox"]').last
+        try:
+            await textbox.wait_for(state="visible", timeout=5000)
+            await textbox.click(force=True, timeout=3000)
+            await textbox.fill(reply_text, timeout=4000)
+        except Exception:
+            await page.evaluate(r'''({ text }) => {
+                const tbs = Array.from(document.querySelectorAll('div[role="textbox"]'));
+                const tb = tbs[tbs.length - 1];
+                if (tb) {
+                    tb.focus();
+                    document.execCommand('selectAll', false, null);
+                    document.execCommand('insertText', false, text);
+                    tb.dispatchEvent(new Event('input', { bubbles: true }));
+                }
+            }''', {"text": reply_text})
+
+        await page.wait_for_timeout(900)
+        submitted = await page.evaluate(r'''() => {
+            const allBtns = Array.from(document.querySelectorAll('div[role="dialog"] div[role="button"], div[role="button"], button'));
+            for (const b of allBtns.reverse()) {
+                const txt = (b.innerText || '').trim();
+                if (txt === 'Post' || txt === '發布' || txt === '回覆') {
+                    b.click();
+                    return true;
+                }
+            }
+            return false;
+        }''')
+        if not submitted:
+            return await post_thread_reply(page, post_url, reply_text)
+
+        await page.wait_for_timeout(3500)
+        print(f"✅ [Threads 接續回覆] 成功針對第 {container_index} 則互動送出上下文回覆: {reply_text}")
+        return {"success": True, "error": None}
+    except Exception as e:
+        print(f"⚠️ [Threads 接續回覆] 指定容器回覆失敗，退回標準回覆 ({e})")
+        return await post_thread_reply(page, post_url, reply_text)
+
+
+async def follow_up_threads_conversations(
+    page,
+    acc_id: str,
+    acc: dict,
+    persona: dict,
+    global_cfg: dict,
+    threads_username: str,
+    max_followups: int = 2
+) -> list:
+    """
+    Threads 多輪互動跟進引擎：
+    1. 巡檢 /activity 通知頁與近 72 小時有互動過的貼文清單
+    2. 比對我方上次留言之後是否出現對方新回覆，完整擷取前後上下文
+    3. 判斷時機自然推廣群組（免費估價、買家賣家取暖、傳說找夥伴）或繼續真誠閒聊
+    """
+    if max_followups <= 0:
+        return []
+
+    convs = load_thread_conversations(acc_id)
+    candidate_urls = []
+    seen_urls = set()
+
+    # 1. 先檢查 /activity 通知中的最新回覆連結
+    try:
+        await page.goto("https://www.threads.net/activity", wait_until="domcontentloaded", timeout=22000)
+        await asyncio.sleep(2.5)
+        notif_links = await page.evaluate(r'''() => {
+            const links = [];
+            const items = Array.from(document.querySelectorAll('a[href*="/post/"]'));
+            for (const a of items) {
+                const parentTxt = (a.closest('div[data-pressable-container="true"], div[role="row"], div')?.innerText || '').toLowerCase();
+                if (parentTxt.includes('replied') || parentTxt.includes('回覆') || parentTxt.includes('reply') || parentTxt.includes('mentioned') || parentTxt.includes('提及')) {
+                    const m = a.href.match(/(https:\/\/(www\.)?threads\.(net|com)\/@[^\/]+\/post\/[a-zA-Z0-9_\-]+)/);
+                    if (m) links.push(m[1].replace('threads.com', 'threads.net'));
+                }
+            }
+            return Array.from(new Set(links));
+        }''')
+        for u in notif_links[:4]:
+            if u.lower() not in seen_urls:
+                seen_urls.add(u.lower())
+                candidate_urls.append(u)
+    except Exception as ae:
+        print(f"ℹ️ [Threads 通知檢查] 讀取 /activity 略過: {ae}")
+
+    # 2. 補入近 72 小時內我方曾主動留言且跟進次數 < 3 的對話串
+    cutoff_dt = datetime.datetime.now() - datetime.timedelta(hours=72)
+    active_saved = sorted(convs.values(), key=lambda x: x.get("updated_at", ""), reverse=True)
+    for cv in active_saved:
+        if len(candidate_urls) >= 5:
+            break
+        u = cv.get("post_url", "")
+        if not u or u.lower() in seen_urls or int(cv.get("follow_up_count") or 0) >= 3:
+            continue
+        try:
+            u_dt = datetime.datetime.strptime(cv.get("updated_at", ""), "%Y-%m-%d %H:%M:%S")
+            if u_dt < cutoff_dt:
+                continue
+        except Exception:
+            pass
+        seen_urls.add(u.lower())
+        candidate_urls.append(u)
+
+    if not candidate_urls:
+        return []
+
+    import threads_learner
+    import web_search_helper
+
+    kb = threads_learner.load_knowledge_base(acc_id)
+    game_name = acc.get("game_name", "傳說對決")
+    community_info = {
+        "name": acc.get("community_name") or f"{game_name} 交流 Discord 群",
+        "benefit": acc.get("community_benefit") or "免費協助帳號估價、買家賣家取暖交流、以及找夥伴開黑打排位"
+    }
+
+    followups_done = []
+    for p_url in candidate_urls:
+        if len(followups_done) >= max_followups:
+            break
+        try:
+            await page.goto(p_url, wait_until="domcontentloaded", timeout=22000)
+            await asyncio.sleep(2.5)
+            await page.mouse.wheel(0, 500)
+            await asyncio.sleep(1.2)
+
+            thread_items = await page.evaluate(r'''() => {
+                const containers = Array.from(document.querySelectorAll('div[data-pressable-container="true"], article, div[role="article"]'));
+                return containers.slice(0, 25).map((c, idx) => {
+                    const lnk = c.querySelector('a[href*="/post/"]') || c.querySelector('a[href*="/@"]');
+                    const href = lnk ? lnk.href : '';
+                    const m = href.match(/@([^\/]+)/);
+                    const author = m ? m[1] : '';
+                    const txt = (c.innerText || '').replace(/\s+/g, ' ').trim();
+                    return { index: idx, author, text: txt.slice(0, 380) };
+                });
+            }''')
+            if len(thread_items) < 2:
+                continue
+
+            conv_rec = convs.get(p_url.lower()) or {}
+            original_post = conv_rec.get("original_post") or thread_items[0].get("text", "")
+            last_my_comment = ""
+            for t in reversed(conv_rec.get("turns", [])):
+                if t.get("role") == "me":
+                    last_my_comment = t.get("text", "")
+                    break
+
+            # 找出我方最後一次留言位置
+            my_idx = -1
+            for item in thread_items:
+                auth_low = (item.get("author") or "").lower()
+                txt = item.get("text") or ""
+                if (threads_username and threads_username.lower() == auth_low) or (last_my_comment and last_my_comment[:18] in txt):
+                    my_idx = item["index"]
+
+            if my_idx < 0:
+                continue
+
+            # 檢查我方留言「之後」是否有別人回我們
+            new_replies = []
+            replied_hashes = set(conv_rec.get("replied_hashes") or [])
+            for item in thread_items:
+                if item["index"] <= my_idx:
+                    continue
+                r_auth = (item.get("author") or "").strip()
+                r_txt = (item.get("text") or "").strip()
+                if not r_txt or len(r_txt) < 2:
+                    continue
+                if threads_username and r_auth.lower() == threads_username.lower():
+                    continue
+                r_hash = hashlib.md5(f"{r_auth}:{r_txt[:80]}".encode("utf-8")).hexdigest()[:12]
+                if r_hash in replied_hashes:
+                    continue
+                new_replies.append((item["index"], r_auth or "網友", r_txt, r_hash))
+
+            if not new_replies:
+                continue
+
+            target_idx, target_author, target_text, target_hash = new_replies[-1]
+            print(f"🔔 [Threads 對話跟進] 偵測到 @{target_author} 在 {p_url} 回覆了我們：{target_text[:50]}...")
+
+            _, matched_kol_refs = threads_learner.find_matching_kol_replies(target_text, kb, top_k=2)
+            web_ctx = ""
+            if web_search_helper.should_search_web(target_text):
+                web_ctx = web_search_helper.search_web_context(
+                    web_search_helper.build_search_query(target_text, game_name), max_results=3
+                )
+
+            turns_hist = list(conv_rec.get("turns") or [])
+            promo_sent = bool(conv_rec.get("promo_sent", False))
+
+            followup_text = ai_engine.generate_threads_followup_reply(
+                original_post=original_post,
+                conversation_turns=turns_hist,
+                replying_to_author=target_author,
+                latest_reply_text=target_text,
+                game_name=game_name,
+                persona=persona,
+                config=global_cfg,
+                promo_sent=promo_sent,
+                community_info=community_info,
+                web_context=web_ctx,
+                kol_references=matched_kol_refs,
+            )
+            if not followup_text:
+                continue
+
+            post_res = await _post_reply_to_specific_comment(page, p_url, followup_text, container_index=target_idx)
+            if post_res.get("success"):
+                used_promo = _promo_detected_in_text(followup_text)
+                upsert_thread_conversation(
+                    acc_id=acc_id,
+                    post_url=p_url,
+                    op_author=thread_items[0].get("author") or conv_rec.get("op_author", ""),
+                    original_post=original_post,
+                    new_turns=[
+                        {"role": "user", "author": target_author, "text": target_text},
+                        {"role": "me", "author": threads_username or acc_id, "text": followup_text},
+                    ],
+                    promo_sent=(promo_sent or used_promo),
+                    replied_hash=target_hash,
+                )
+                log_entry = {
+                    "post_url": p_url,
+                    "author": target_author,
+                    "keyword": "對話跟進",
+                    "post_snippet": target_text[:120],
+                    "comment_text": followup_text,
+                    "is_followup": True,
+                    "promo_sent": (promo_sent or used_promo),
+                    "status": "success",
+                    "error": None,
+                }
+                log_comment_action(acc_id, log_entry)
+                followups_done.append(log_entry)
+                await asyncio.sleep(random.randint(10, 16))
+        except Exception as fe:
+            print(f"⚠️ [Threads 對話跟進] 檢查 {p_url} 異常: {fe}")
+
+    return followups_done
+
 async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
     """
     執行單次 Threads 留言海巡週期：
@@ -345,6 +701,14 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
         page = await context.new_page()
 
         try:
+            # 0. 先檢查之前聊過或通知頁裡「對方有回我」的貼文，延續上下文聊天並找合適時機推廣群組
+            followups = await follow_up_threads_conversations(
+                page, acc_id, acc, persona, global_cfg, threads_username, max_followups=max_comments
+            )
+            for f_item in followups:
+                commented_this_run += 1
+                results.append(f_item)
+
             patrol_recent = bool(acc.get("patrol_sort_recent", True))
             for kw in kw_pool:
                 if commented_this_run >= max_comments:
@@ -489,6 +853,17 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
                     if post_res["success"]:
                         commented_this_run += 1
                         results.append(log_entry)
+                        upsert_thread_conversation(
+                            acc_id=acc_id,
+                            post_url=p_url,
+                            op_author=p_author,
+                            original_post=p_text,
+                            new_turns=[
+                                {"role": "user", "author": p_author, "text": p_text[:250]},
+                                {"role": "me", "author": threads_username or acc_id, "text": target_reply},
+                            ],
+                            promo_sent=_promo_detected_in_text(target_reply),
+                        )
                         print(f"🎉 [海巡成功] 本次已留言 {commented_this_run}/{max_comments}")
 
                         # 兩則留言間的安全間隔 (12 ~ 20 秒)

@@ -732,10 +732,19 @@ def rewrite_fb_group_post(product: dict, group_name_or_url: str, variant_index: 
     )
 
 
-def generate_sales_support_reply(platform: str, user_message: str, products_list: list, config: dict, conversation_history: list = None) -> str:
+def generate_sales_support_reply(
+    platform: str,
+    user_message: str,
+    products_list: list,
+    config: dict,
+    conversation_history: list = None,
+    post_context: str = "",
+    concise_mode: bool = False
+) -> str:
     """
     IG / FB 貼文留言與私訊 (DM) AI 銷售客服回覆引擎：
-    - 嚴格依據 products.json 真實資訊回答（價格、綁定方式、是否可售中）
+    - 嚴格依據 products.json 與原本貼文上下文 (post_context) 真實資訊回答
+    - 若 concise_mode=True (如 FB 社團留言下回覆)，控制回覆極度簡短精準 (10~38字)
     - 若買家提出議價或超出已知 FAQ 的要求，禮貌回應並引導由店主進一步確認
     """
     catalog_summary = []
@@ -746,32 +755,117 @@ def generate_sales_support_reply(platform: str, user_message: str, products_list
     catalog_text = "\n".join(catalog_summary) if catalog_summary else "（目前尚無上架商品，請禮貌詢問對方需求後轉交店主）"
 
     hist_lines = []
-    for h in (conversation_history or [])[-4:]:
+    for h in (conversation_history or [])[-5:]:
         hist_lines.append(f"{h.get('role', 'user')}: {h.get('text', '')}")
     hist_text = "\n".join(hist_lines) if hist_lines else "（首次對話）"
+
+    post_ctx_block = ""
+    if post_context:
+        post_ctx_block = f"\n【買家留言所在的原貼文內容（務必對照此上下文判斷他在問哪組帳號）】：\n{post_context[:400]}\n"
+
+    len_rule = (
+        "5. 【極簡要求】：這是社團留言區的直接回覆，字數務必簡短精煉（嚴格控制在 10 ~ 38 字以內），講重點就好、嚴禁長篇大論與 Markdown，直接輸出純文字回覆。"
+        if concise_mode
+        else "5. 字數精簡控制在 25 ~ 90 字以內，嚴禁 Markdown，直接輸出回覆內容。"
+    )
 
     prompt = f"""
 你是一位專業、親切且講信用台灣遊戲帳號賣場的客服小幫手（目前正在回覆 {platform} 上的買家訊息）。
 
 【目前上架商品型錄（嚴禁捏造未列出的價格、造型或保證）】：
 {catalog_text}
-
-【近期對話脈絡】：
+{post_ctx_block}
+【近期對話脈絡（請吃上下文接話，不要答非所問）】：
 {hist_text}
 
 【買家最新訊息】：
 \"\"\"{user_message}\"\"\"
 
 【回覆鐵律】：
-1. 台灣繁體中文口語自然、有禮貌但不官腔（稱呼「您好」或自然接話即可）。
-2. 若對方在貼文下留言問「還在嗎 / 價格 / 怎麼賣」，簡短告知目前狀態並親切引導對方「方便的話請直接私訊我們，這邊傳細節跟報價給您！」
-3. 若對方在私訊詢問已知的綁定方式、帳號亮點或價格，直接依商品型錄精確回答。
-4. 若遇到殺價、特殊付款要求或不確定的問題，先穩住對方（如「價格部分可以幫您問一下老闆看能怎麼優惠，稍等回覆您～」），絕不擅自亂答應低價。
-5. 字數精簡控制在 25 ~ 90 字以內，直接輸出回覆內容。
+1. 台灣繁體中文口語自然、乾脆親切，不官腔（稱呼「您好」或自然接話即可）。
+2. 若對方在貼文下留言問「還在嗎 / 價格 / 怎麼賣 / 綁定 / 細圖」，結合原貼文與商品型錄直接答覆重點並引導「方便的話私訊我看細圖／詳談」。
+3. 若對方在私訊詢問已知的綁定方式、帳號亮點或價格，依商品型錄精確回答；若對話上下文已有共識就順著往下接。
+4. 若遇到殺價、特殊付款要求或不確定的問題，先穩住對方（如「價格可私訊幫您問老闆看怎麼優惠～」），絕不擅自亂答應低價。
+{len_rule}
 """
-    res = _post_chat_with_retry([{"role": "user", "content": prompt}], config, temperature=0.35, timeout=25)
+    res = _post_chat_with_retry([{"role": "user", "content": prompt}], config, temperature=0.35, timeout=30)
     if res:
-        return res.strip('"').strip("'")
+        return res.strip().strip('"').strip("'")
+    return ""
+
+
+def generate_threads_followup_reply(
+    original_post: str,
+    conversation_turns: list,
+    replying_to_author: str,
+    latest_reply_text: str,
+    game_name: str,
+    persona: dict,
+    config: dict,
+    promo_sent: bool = False,
+    community_info: dict = None,
+    web_context: str = "",
+    kol_references: list = None,
+) -> str:
+    """
+    Threads 多輪對話接話回覆器：
+    - 完整讀取「原貼文 + 我方先前留言 + 對方最新回覆」上下文後自然接話，像真人聊天持續互動。
+    - 若 promo_sent=False，找最自然不突兀的對話切點帶出群組特色（免費帳號估價 / 買家賣家取暖 / 找夥伴開黑）；
+      若 promo_sent=True，則專心交朋友聊天，絕不再重複推銷洗版。
+    """
+    identity = (persona or {}).get("identity", f"資深{game_name}玩家")
+    tone_style = (persona or {}).get("tone_style", "幽默、接地氣、真誠好聊")
+    comm = community_info or {}
+    comm_name = comm.get("name", f"{game_name} Discord 交流群")
+    comm_benefit = comm.get("benefit", "免費協助帳號估價、買家賣家取暖交流、以及遊戲找夥伴一起開黑")
+
+    turns_lines = []
+    for t in (conversation_turns or [])[-6:]:
+        role_label = "我" if t.get("role") == "me" else f"@{t.get('author', '對方')}"
+        turns_lines.append(f"- {role_label}: {t.get('text', '')}")
+    turns_block = "\n".join(turns_lines) or f"- @{replying_to_author}: {latest_reply_text}"
+
+    web_block = f"\n【最新聯網查證資料（對方問到版本/數據/活動時以此為準）】：\n{web_context[:700]}\n" if web_context else ""
+    kol_block = ""
+    if kol_references:
+        kol_block = "\n【主流帳號高互動語感參考】：\n" + "\n".join(
+            f"- {r.get('reply_text', '')}" for r in kol_references[:2]
+        ) + "\n"
+
+    if not promo_sent:
+        promo_rule = (
+            f"3. 【合適時機自然推廣群組（重要）】：目前還沒介紹過群組。如果對方的回應已經聊開、或是對找隊友/帳號估價/買賣心得/版本攻略有興趣，"
+            f"請在回答完他的話之後，用『同好聊天順帶分享』的口吻自然帶一句我們常駐的 Discord 群「{comm_name}」（特色：{comm_benefit}），"
+            f"可以說『有空可以去我主頁看群組連結來坐坐／裡面剛好有人在幫忙看估價或揪開黑』；但如果這句完全接不上就別硬塞，先好好回他等下一輪再提！"
+        )
+    else:
+        promo_rule = "3. 【禁止重複推銷】：先前已經提過群組了，這次專心針對對方的話聊天、接梗或幫忙解答就好，嚴禁再提 DC 群或主頁連結！"
+
+    prompt = f"""
+你是一位身在台灣 Threads 的《{game_name}》玩家（身分：{identity}｜語氣：{tone_style}）。
+之前你在別人的貼文底下留言聊起來了，現在 @{replying_to_author} 回覆了你！請讀取完整對話脈絡後繼續接話回應。
+
+【原始貼文】：
+\"\"\"{(original_post or '')[:350]}\"\"\"
+
+【目前對話上下文（由舊到新）】：
+{turns_block}
+
+【對方 (@{replying_to_author}) 剛回你的最新一句】：
+\"\"\"{latest_reply_text}\"\"\"
+{web_block}{kol_block}
+【接話回覆鐵律】：
+1. 【一定要緊扣上下文】：明確接續「他剛才回你那句話」的重點（千萬不能忽略對方的話自說自話），保持台灣玩家真人打字口吻。
+2. 【保留可繼續聊下去的空間】：字數精簡控制在 18 ~ 85 字以內，自然順口（適當可加個小反問或共鳴讓對話延續）。
+{promo_rule}
+4. 【紅線禁詞】：嚴禁「哈哈/嗨/哈囉」開頭、嚴禁客服腔（「歡迎加入」「專屬優惠」）、嚴禁直接貼出 http/https 網址、嚴禁大陸用語。
+5. 直接輸出回覆純文字，不要引號或多餘解釋。
+"""
+    res = _post_chat_with_retry([{"role": "user", "content": prompt}], config, temperature=0.68, timeout=30)
+    if res:
+        cleaned = res.strip().strip('"').strip("'").strip("「").strip("」").strip()
+        if cleaned:
+            return cleaned
     return ""
 
 

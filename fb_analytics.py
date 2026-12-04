@@ -84,20 +84,22 @@ def analyze_top_hours_last_week(acc_id: str, now_dt: datetime.datetime = None) -
     return ranked[:8]
 
 
-def get_or_init_daily_4_slots(acc_id: str, target_groups: list, now_dt: datetime.datetime = None) -> dict:
+def get_or_init_daily_4_slots(acc_id: str, target_groups: list, now_dt: datetime.datetime = None, daily_count: int = None) -> dict:
     """
-    每日產生 4 個位於上週熱門活躍時段內的隨機發文時間點 (格式 HH:MM)，
-    彼此間隔至少 90 分鐘並輪替分配至目標 FB 社團。同日重複呼叫維持冪等。
+    每日產生對應目標社團數量（預設 3 個社團即每日 3 篇，各社團輪流覆蓋）的隨機黃金發文時間點 (格式 HH:MM)，
+    彼此間隔至少 90 分鐘並分配至不同目標 FB 社團。同日重複呼叫維持冪等。
     """
     now = now_dt or _now_tw()
     today_str = now.strftime("%Y-%m-%d")
     sched_path = _acc_file(acc_id, "fb_daily_schedule.json")
+    groups = list(target_groups) if target_groups else []
+    target_slot_count = max(1, min(6, int(daily_count or (len(groups) if len(groups) >= 1 else 3))))
 
     if os.path.exists(sched_path):
         try:
             with open(sched_path, "r", encoding="utf-8") as f:
                 existing = json.load(f)
-                if existing.get("date") == today_str and len(existing.get("slots", [])) == 4:
+                if existing.get("date") == today_str and len(existing.get("slots", [])) == target_slot_count:
                     return existing
         except Exception:
             pass
@@ -105,7 +107,6 @@ def get_or_init_daily_4_slots(acc_id: str, target_groups: list, now_dt: datetime
     top_hours = analyze_top_hours_last_week(acc_id, now_dt=now)
     candidate_minutes = []
     for hr in top_hours:
-        # 每個熱門小時區間挑選 1 個隨機分鐘
         candidate_minutes.append(hr * 60 + random.randint(2, 55))
 
     random.shuffle(candidate_minutes)
@@ -113,24 +114,28 @@ def get_or_init_daily_4_slots(acc_id: str, target_groups: list, now_dt: datetime
     for m_val in sorted(candidate_minutes):
         if all(abs(m_val - prev) >= 90 for prev in chosen_mins):
             chosen_mins.append(m_val)
-        if len(chosen_mins) == 4:
+        if len(chosen_mins) == target_slot_count:
             break
 
-    # 若候選集中間隔不足 90 分鐘，使用均勻黃金備援時段補滿 4 個
-    for fb_min in [11 * 60 + random.randint(5, 45), 14 * 60 + random.randint(5, 45),
-                   19 * 60 + random.randint(5, 45), 22 * 60 + random.randint(5, 45)]:
-        if len(chosen_mins) >= 4:
+    # 若候選集中間隔不足 90 分鐘，使用均勻黃金備援時段補滿 target_slot_count 個
+    fallback_pool = [
+        11 * 60 + random.randint(5, 45),
+        14 * 60 + random.randint(5, 45),
+        19 * 60 + random.randint(5, 45),
+        22 * 60 + random.randint(5, 45),
+    ]
+    for fb_min in fallback_pool:
+        if len(chosen_mins) >= target_slot_count:
             break
         if all(abs(fb_min - prev) >= 90 for prev in chosen_mins):
             chosen_mins.append(fb_min)
 
     chosen_mins.sort()
-    groups = list(target_groups) if target_groups else []
     if groups:
         random.shuffle(groups)
 
     slots = []
-    for idx, total_min in enumerate(chosen_mins[:4]):
+    for idx, total_min in enumerate(chosen_mins[:target_slot_count]):
         hh, mm = divmod(total_min, 60)
         assigned_group = groups[idx % len(groups)] if groups else ""
         slots.append({
@@ -148,14 +153,14 @@ def get_or_init_daily_4_slots(acc_id: str, target_groups: list, now_dt: datetime
     }
     with open(sched_path, "w", encoding="utf-8") as f:
         json.dump(schedule_data, f, indent=2, ensure_ascii=False)
-    print(f"📅 [FB 排程分析] 已依上週熱門時段 {top_hours} 產生今日 4 個隨機發文時間: {[s['time'] for s in slots]}")
+    print(f"📅 [FB 排程分析] 已依上週熱門時段 {top_hours} 產生今日 {len(slots)} 個社團發文時間: {[s['time'] for s in slots]}")
     return schedule_data
 
 
-def get_due_slot(acc_id: str, target_groups: list, now_dt: datetime.datetime = None) -> dict:
-    """檢查目前是否已到達今日 4 個隨機時段中的下一個未執行時段"""
+def get_due_slot(acc_id: str, target_groups: list, now_dt: datetime.datetime = None, daily_count: int = None) -> dict:
+    """檢查目前是否已到達今日隨機時段中的下一個未執行時段"""
     now = now_dt or _now_tw()
-    sched = get_or_init_daily_4_slots(acc_id, target_groups, now_dt=now)
+    sched = get_or_init_daily_4_slots(acc_id, target_groups, now_dt=now, daily_count=daily_count)
     now_hhmm = now.strftime("%H:%M")
 
     for slot in sched.get("slots", []):

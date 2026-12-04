@@ -163,10 +163,58 @@ async def _submit_fb_comment(page, reply_text: str) -> bool:
     return True
 
 
+async def _submit_reply_under_fb_comment(page, comment_index: int, reply_text: str) -> bool:
+    """
+    先嘗試點擊目標留言 (div[role='article'] nth(comment_index)) 底下專屬的「回覆 / Reply」按鈕，
+    在該買家留言的子串輸入框送出簡短回覆；若找不到子回覆按鈕，再退回貼文通用留言框。
+    """
+    try:
+        comment_el = page.locator("div[role='article']").nth(comment_index)
+        if await comment_el.count() > 0:
+            await comment_el.scroll_into_view_if_needed()
+            reply_btn = comment_el.locator(
+                "div[role='button']:has-text('回覆'), "
+                "div[role='button']:has-text('Reply'), "
+                "span[role='button']:has-text('回覆'), "
+                "span:text-is('回覆'), "
+                "span:text-is('Reply')"
+            ).first
+            if await reply_btn.count() > 0:
+                await reply_btn.click(force=True, timeout=4000)
+                await asyncio.sleep(1.5)
+                # 點擊「回覆」後焦點通常已直接進入該留言專屬的 inline textbox
+                focused_ok = await page.evaluate(r'''() => {
+                    const active = document.activeElement;
+                    return !!(active && (active.getAttribute('role') === 'textbox' || active.isContentEditable));
+                }''')
+                if focused_ok:
+                    await page.keyboard.type(reply_text, delay=20)
+                    await page.keyboard.press("Enter")
+                    await asyncio.sleep(2.5)
+                    return True
+
+                # 若焦點沒自動進去，定位頁面上新出現的回覆輸入框
+                sub_box = page.locator(
+                    "div[role='textbox'][aria-label*='回覆'], "
+                    "div[role='textbox'][aria-label*='Reply' i]"
+                ).last
+                if await sub_box.count() > 0:
+                    await sub_box.click(force=True, timeout=3000)
+                    await page.keyboard.type(reply_text, delay=20)
+                    await page.keyboard.press("Enter")
+                    await asyncio.sleep(2.5)
+                    return True
+    except Exception as sub_e:
+        print(f"⚠️ [FB 子串回覆] 退回貼文通用回覆框: {sub_e}")
+
+    return await _submit_fb_comment(page, reply_text)
+
+
 async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, products: list, config: dict, max_posts: int = 4) -> int:
     """
-    巡檢近期在 FB 指定社團發出的賣場貼文底下留言（Playwright 瀏覽器），
-    對新買家提問自動回覆引導至粉專私訊／商品細節，並更新貼文讚數與留言數回報 fb_analytics。
+    巡檢近期在 FB 指定社團發出的賣場貼文底下留言（Playwright 瀏覽器）：
+    - 擷取原貼文上下文 ＋ 整串留言脈絡（「吃上下文」）
+    - 直接在買家留言底下按「回覆」送出簡短精準答覆
     """
     resolved_session = account_manager.materialize_session_file(
         session_file, "FACEBOOK_SESSION_DATA", "facebook_session.json"
@@ -203,37 +251,64 @@ async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, pro
                     if "login" in page.url:
                         break
 
-                    # 擷取貼文下的留言元素
-                    comments = await page.evaluate(r'''() => {
-                        const list = [];
+                    # 同時擷取「主貼文上下文」與「所有底下留言」
+                    thread_data = await page.evaluate(r'''() => {
                         const els = Array.from(document.querySelectorAll('div[role="article"]'));
-                        // 第一個 article 常為主貼文容器，抓取內部留言區塊
-                        for (let i = 1; i < Math.min(els.length, 10); i++) {
+                        const postText = els[0] ? (els[0].innerText || '').replace(/\s+/g, ' ').trim().slice(0, 600) : '';
+                        const list = [];
+                        for (let i = 1; i < Math.min(els.length, 15); i++) {
                             const txt = (els[i].innerText || '').replace(/\s+/g, ' ').trim();
-                            if (txt.length >= 2 && txt.length < 250) {
+                            if (txt.length >= 2 && txt.length < 280) {
                                 list.push({ index: i, text: txt });
                             }
                         }
-                        return list;
+                        return { postText, comments: list };
                     }''')
 
+                    post_text = thread_data.get("postText", "")
+                    comments = thread_data.get("comments", [])
+                    prior_sent_texts = [
+                        v.get("reply_text", "")[:24]
+                        for v in replied_cmts.values()
+                        if v.get("permalink") == plink and v.get("reply_text")
+                    ]
+
+                    thread_history = []
                     for c in comments:
-                        c_hash = hashlib.md5(f"{plink}::{c['text'][:60]}".encode("utf-8")).hexdigest()[:16]
-                        if c_hash in replied_cmts:
+                        c_txt = c["text"]
+                        # 避免把自己之前發出的回覆也當成買家新留言
+                        if any(st and st in c_txt for st in prior_sent_texts):
+                            thread_history.append({"role": "seller", "text": c_txt[:120]})
                             continue
-                        reply = ai_engine.generate_sales_support_reply("Facebook 社團貼文留言", c["text"], products, config)
+
+                        c_hash = hashlib.md5(f"{plink}::{c_txt[:60]}".encode("utf-8")).hexdigest()[:16]
+                        if c_hash in replied_cmts:
+                            thread_history.append({"role": "buyer", "text": c_txt[:120]})
+                            if replied_cmts[c_hash].get("reply_text"):
+                                thread_history.append({"role": "seller", "text": replied_cmts[c_hash]["reply_text"]})
+                            continue
+
+                        reply = ai_engine.generate_sales_support_reply(
+                            "Facebook 社團貼文留言",
+                            c_txt,
+                            products,
+                            config,
+                            conversation_history=thread_history,
+                            post_context=post_text,
+                            concise_mode=True
+                        )
                         if not reply:
                             continue
 
-                        if await _submit_fb_comment(page, reply):
+                        if await _submit_reply_under_fb_comment(page, c["index"], reply):
                             replied_count += 1
                             replied_cmts[c_hash] = {
                                 "permalink": plink,
-                                "user_text": c["text"],
+                                "user_text": c_txt,
                                 "reply_text": reply,
                                 "at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                             }
-                            print(f"💬 [FB 社團留言回覆] {c['text'][:25]} ➔ {reply}")
+                            print(f"💬 [FB 留言下簡短回覆] {c_txt[:25]} ➔ {reply}")
                             break  # 每篇每輪最多回 1 則以維持擬真安全節奏
                 except Exception as pe:
                     print(f"⚠️ [FB 社團留言巡檢] {plink} 例外: {pe}")
@@ -581,7 +656,8 @@ async def run_fb_commerce_cycle(acc_id: str) -> dict:
     post_pool = joined_groups if joined_groups else target_groups
 
     posted_group_res = None
-    due_slot = fb_analytics.get_due_slot(acc_id, post_pool) if post_pool else None
+    fb_daily_target = int(acc.get("fb_daily_post_count") or len(post_pool) or 3)
+    due_slot = fb_analytics.get_due_slot(acc_id, post_pool, daily_count=fb_daily_target) if post_pool else None
 
     if due_slot and avail_products:
         slot_idx = due_slot["slot_index"]

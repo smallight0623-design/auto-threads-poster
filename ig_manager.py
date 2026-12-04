@@ -204,7 +204,12 @@ def reply_ig_comments(acc_id: str, token: str, ig_user_id: str, products: list, 
                 continue
 
             reply_text = ai_engine.generate_sales_support_reply(
-                "Instagram 貼文留言", c_text, products, config
+                "Instagram 貼文留言",
+                c_text,
+                products,
+                config,
+                post_context=(media.get("caption") or ""),
+                concise_mode=False
             )
             if not reply_text:
                 continue

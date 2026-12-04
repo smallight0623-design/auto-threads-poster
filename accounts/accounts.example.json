@@ -46,7 +46,7 @@
         "yz_aov_news"
       ],
       "community_name": "傳說對決開黑／估價／商人交流 Discord 群",
-      "community_benefit": "找人一起玩開黑排位、免費協助帳號估價、以及傳說對決商人與玩家交流取暖",
+      "community_benefit": "能免費帳號估價、買家賣家取暖交流、以及傳說對決找夥伴一起開黑",
       "community_link": "https://discord.gg/FK4kX8M7wA",
       "preferred_topics": [
         "傳說對決",
@@ -104,6 +104,7 @@
       "commerce_mode": true,
       "target_region": "台灣 (繁體中文)",
       "target_platform": "Facebook",
+      "fb_daily_post_count": 3,
       "target_fb_groups": [
         "https://www.facebook.com/groups/333317278726195/",
         "https://www.facebook.com/groups/1281285633578012/",
