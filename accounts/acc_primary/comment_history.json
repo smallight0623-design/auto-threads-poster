@@ -3738,5 +3738,33 @@
     "error": null,
     "id": "cmt_20261204050519_624",
     "created_at": "2026-12-04 05:05:19"
+  },
+  {
+    "post_url": "https://www.threads.net/@hotpot0109_noct/post/DdUF7Y6CeVB",
+    "author": "hotpot0109_noct",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "hotpot0109_noct\n魔物獵人荒野\n09/15/26\n幫新朋友打巨戟主線任務，在旁邊笛子吹得倒是挺爽的\n我會不會因為這樣被踢出隊伍🫠🫠  \nTranslate\n167\n30\n1\n26",
+    "comment_text": "隊友在前面拚命，你在後面開演唱會，這不踢你要踢誰😂",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204060432_480",
+    "created_at": "2026-12-04 06:04:32"
+  },
+  {
+    "post_url": "https://www.threads.net/@mia77_eyelash/post/DPWWnQcCq6E",
+    "author": "mia77_eyelash",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "mia77_eyelash\n魔物獵人荒野\n10/03/25\n臭蜘蛛大老遠跑來就是為了這腳嗎？  \nTranslate\n8\n5",
+    "comment_text": "牠其實是看上你身上那套裝備的素材啦！",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204060525_526",
+    "created_at": "2026-12-04 06:05:25"
   }
 ]
