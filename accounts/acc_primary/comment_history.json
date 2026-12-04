@@ -3626,5 +3626,33 @@
     "error": null,
     "id": "cmt_20261204013546_798",
     "created_at": "2026-12-04 01:35:46"
+  },
+  {
+    "post_url": "https://www.threads.net/@joshw_ong123/post/DaooUqQD45s",
+    "author": "joshw_ong123",
+    "keyword": "MHWilds",
+    "post_snippet": "joshw_ong123\nMH Wilds\n07/11/26\n由零開始的荒野生活day 24\n通過畢業考英雄之證\n打很醜, 就看看日後能不能吧時間壓到25分內(反正荒野能打的就是那些)\n留言簡單寫一下立回+碎碎念(?  \nTranslate",
+    "comment_text": "過了畢業考才發現荒野真的沒怪可以打了，這就是最真實的終局內容😭",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204020501_271",
+    "created_at": "2026-12-04 02:05:01"
+  },
+  {
+    "post_url": "https://www.threads.net/@huolin4287/post/DGsIjKgyb8U",
+    "author": "huolin4287",
+    "keyword": "MHWilds",
+    "post_snippet": "huolin4287\nMH Wilds\n03/02/25\n有認真看劇情的玩家 就會發現他們倆真的很婆\nMHWilds  \nTranslate\n1.6K\n56\n26\n52",
+    "comment_text": "沒有跳過劇情的獵人 才是真正的勇者",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204020546_698",
+    "created_at": "2026-12-04 02:05:46"
   }
 ]
