@@ -3682,5 +3682,33 @@
     "error": null,
     "id": "cmt_20261204030436_399",
     "created_at": "2026-12-04 03:04:36"
+  },
+  {
+    "post_url": "https://www.threads.net/@veraqueen1979/post/DeE1wNnky6X",
+    "author": "veraqueen1979",
+    "keyword": "魔物獵人",
+    "post_snippet": "veraqueen1979\n魔物獵人\n10/04/26\n我現在只想到加入巴斯克寧，不然不知道還有什麼方式能怎調製這種高飽和的綠色液體🤣  \nTranslate\n708\n87\n21\n254",
+    "comment_text": "去營火直接烤一把藥草跟蜂蜜不就有了嗎",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204040350_862",
+    "created_at": "2026-12-04 04:03:50"
+  },
+  {
+    "post_url": "https://www.threads.net/@wade_syu/post/DB0WvyiJchq",
+    "author": "wade_syu",
+    "keyword": "魔物獵人",
+    "post_snippet": "wade_syu\n魔物獵人荒野\n11/01/24\n3050這樣是正常的嗎……. 臉被燒傷了是嗎\n魔物獵人荒野  \nTranslate\n694\n81\n23\n635",
+    "comment_text": "笑死，3050這張卡跑荒野直接變炭治郎欸！這優化真的哭出來，建議畫質先全關，DLSS開到極致性能拼一下。不然就是乾脆把這幾天當作手遊上線領個獎勵就好，等正式版優化或是乾脆換卡比較快啦。",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "顯卡3050跑測試版畫面貼圖崩壞",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204040430_648",
+    "created_at": "2026-12-04 04:04:30"
   }
 ]
