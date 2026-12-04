@@ -1,6 +1,7 @@
 # Python artifacts
 __pycache__/
 chrome_login_profile/
+fb_proxy_profile/
 *.py[cod]
 *$py.class
 *.so
@@ -33,6 +34,8 @@ accounts/**/analytics.json
 !products/media/*.png
 !products/media/*.jpg
 !products/media/*.jpeg
+!accounts/*/vault_media/
+!accounts/*/vault_media/*
 
 # Local test / debug scripts
 test_*.py

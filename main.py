@@ -19,13 +19,13 @@ except Exception:
     pass
 
 from reddit_scraper import fetch_top_reddit_posts
-from threads_scraper import fetch_top_threads_posts
-from x_scraper import fetch_top_x_tweets
+from threads_scraper import fetch_top_threads_posts, fetch_threads_user_posts
+from x_scraper import fetch_top_x_tweets, fetch_x_user_tweets
 from bahamut_scraper import fetch_top_bahamut_posts
-from twitch_scraper import fetch_top_twitch_clips
-from youtube_scraper import fetch_top_youtube_videos
+from twitch_scraper import fetch_top_twitch_clips, fetch_twitch_user_clips
+from youtube_scraper import fetch_top_youtube_videos, fetch_youtube_channel_videos
 from fb_source_scraper import fetch_top_facebook_posts
-from ai_engine import call_ai_proxy, select_best_post_material, detect_future_events, split_post_for_threads
+from ai_engine import call_ai_proxy, select_best_post_material, detect_future_events, split_post_for_threads, rewrite_viral_post_preserving_meaning
 from media_handler import download_media
 from threads_playwright import post_to_threads, like_comments_on_own_posts
 from facebook_playwright import post_to_facebook
@@ -151,48 +151,102 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
         "CUSTOM_TAGS": account.get("custom_tags", "")
     }
 
-    # 1. 跨平台多來源雷達監控階段
+    # 1. 跨平台多來源雷達監控階段 (支援「僅限指定頭部帳號」精選模式 curated_only)
     raw_posts = []
     source_platforms = account.get("source_platforms") or [account.get("source_platform", "Reddit")]
-    strategy_prompt = account.get("strategy_prompt", "")
+    curated_only = bool(account.get("curated_only", False))
+    curated_sources = account.get("curated_sources") or {}
+    audience_profile = {
+        "preferred_topics": account.get("preferred_topics") or account.get("comment_keywords") or [game_name]
+    }
 
     for src in source_platforms:
         src_name = src.strip()
+        p_list = []
         try:
             if src_name.lower() == "threads":
-                account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 Threads [{game_name}] 爆文 (門檻 {min_upvotes} 讚)...")
-                p_list = await fetch_top_threads_posts(game_name, min_likes=min_upvotes, session_file=session_path)
+                th_handles = curated_sources.get("threads_handles") or []
+                if th_handles:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在抓取指定 Threads 頭部帳號 ({len(th_handles)} 個)...")
+                    p_list = await fetch_threads_user_posts(th_handles, min_likes=min_upvotes, session_file=session_path)
+                elif not curated_only:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 Threads [{game_name}] 爆文 (門檻 {min_upvotes} 讚)...")
+                    p_list = await fetch_top_threads_posts(game_name, min_likes=min_upvotes, session_file=session_path)
+                else:
+                    print(f"[{acc_id}] ⏭️ curated_only 已開啟且尚未設定 threads_handles，略過 Threads 泛搜尋")
+
             elif "x" in src_name.lower() or "twitter" in src_name.lower():
                 x_threshold = min(int(min_upvotes or 100), 25)
-                account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 X (Twitter) [{game_name}] 熱門圖文推文 (門檻 {x_threshold} 讚)...")
                 x_session = os.path.join(os.path.dirname(session_path), "x_session.json") if session_path else "x_session.json"
                 if not os.path.exists(x_session) and os.path.exists("x_session.json"):
                     x_session = "x_session.json"
-                p_list = await fetch_top_x_tweets(game_name, min_likes=x_threshold, session_file=x_session, sort_recent=False)
+                x_handles = curated_sources.get("x_handles") or []
+                if x_handles:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在抓取指定 X 頭部帳號 ({len(x_handles)} 個)...")
+                    p_list = await fetch_x_user_tweets(x_handles, min_likes=x_threshold, session_file=x_session)
+                elif not curated_only:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 X (Twitter) [{game_name}] 熱門圖文推文 (門檻 {x_threshold} 讚)...")
+                    p_list = await fetch_top_x_tweets(game_name, min_likes=x_threshold, session_file=x_session, sort_recent=False)
+                else:
+                    print(f"[{acc_id}] ⏭️ curated_only 已開啟且尚未設定 x_handles，略過 X 泛搜尋")
+
             elif "巴哈" in src_name or "bahamut" in src_name.lower():
                 baha_threshold = min(int(min_upvotes or 100), 5)
-                account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描巴哈姆特哈啦板 [{game_name}] 本土爆文 (門檻 {baha_threshold} GP)...")
-                p_list = await fetch_top_bahamut_posts(subreddit or game_name, min_gp=baha_threshold)
+                baha_boards = curated_sources.get("bahamut_boards") or []
+                if baha_boards:
+                    for brd in baha_boards:
+                        p_list.extend(await fetch_top_bahamut_posts(str(brd), min_gp=baha_threshold))
+                elif not curated_only:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描巴哈姆特哈啦板 [{game_name}] 本土爆文 (門檻 {baha_threshold} GP)...")
+                    p_list = await fetch_top_bahamut_posts(subreddit or game_name, min_gp=baha_threshold)
+                else:
+                    print(f"[{acc_id}] ⏭️ curated_only 已開啟且尚未設定 bahamut_boards，略過巴哈姆特")
+
             elif "twitch" in src_name.lower():
                 twitch_threshold = min(int(min_upvotes or 100), 20)
-                account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 Twitch 熱門短片 [{game_name}] (門檻 {twitch_threshold} 觀看)...")
-                p_list = fetch_top_twitch_clips(game_name, min_views=twitch_threshold)
+                twitch_channels = curated_sources.get("twitch_channels") or []
+                if twitch_channels:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在抓取指定 Twitch 頭部實況主 ({len(twitch_channels)} 個)...")
+                    p_list = fetch_twitch_user_clips(twitch_channels, min_views=twitch_threshold)
+                elif not curated_only:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 Twitch 熱門短片 [{game_name}] (門檻 {twitch_threshold} 觀看)...")
+                    p_list = fetch_top_twitch_clips(game_name, min_views=twitch_threshold)
+                else:
+                    print(f"[{acc_id}] ⏭️ curated_only 已開啟且尚未設定 twitch_channels，略過 Twitch 泛搜尋")
+
             elif "youtube" in src_name.lower() or "yt" == src_name.lower():
                 yt_threshold = max(int(account.get("youtube_min_views") or 3000), 1000)
-                account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 YouTube 熱門短片 [{game_name}] (門檻 {yt_threshold} 觀看)...")
-                p_list = fetch_top_youtube_videos(game_name, min_views=yt_threshold, limit=8)
+                yt_channels = curated_sources.get("youtube_channels") or []
+                if yt_channels:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在抓取指定 YouTube 頭部頻道 ({len(yt_channels)} 個)...")
+                    p_list = fetch_youtube_channel_videos(yt_channels, min_views=yt_threshold)
+                elif not curated_only:
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 YouTube 熱門短片 [{game_name}] (門檻 {yt_threshold} 觀看)...")
+                    p_list = fetch_top_youtube_videos(game_name, min_views=yt_threshold, limit=8)
+                else:
+                    print(f"[{acc_id}] ⏭️ curated_only 已開啟且尚未設定 youtube_channels，略過 YouTube 泛搜尋")
+
             elif "facebook" in src_name.lower() or "fb" == src_name.lower():
-                fb_targets = account.get("source_fb_targets") or []
-                fb_sess = os.path.join(os.path.dirname(session_path), "facebook_session.json") if session_path else "facebook_session.json"
-                account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描指定 Facebook 來源 ({len(fb_targets)} 個社團/粉專)...")
-                p_list = await fetch_top_facebook_posts(fb_targets, session_file=fb_sess, limit=8)
+                fb_targets = curated_sources.get("fb_targets") or account.get("source_fb_targets") or []
+                if fb_targets:
+                    fb_sess = os.path.join(os.path.dirname(session_path), "facebook_session.json") if session_path else "facebook_session.json"
+                    account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描指定 Facebook 來源 ({len(fb_targets)} 個社團/粉專)...")
+                    p_list = await fetch_top_facebook_posts(fb_targets, session_file=fb_sess, limit=8)
+
             else: # 預設 Reddit
-                mode_desc = "潛力榜 (Rising)" if discovery_mode == "rising" else "熱門榜 (Hot)"
-                account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 Reddit r/{subreddit} {mode_desc} (門檻 {min_upvotes} 讚)...")
-                p_list = await fetch_top_reddit_posts(subreddit, min_upvotes=min_upvotes, sort_type=discovery_mode)
+                reddit_subs = curated_sources.get("reddit_subreddits") or ([] if curated_only else [subreddit])
+                if reddit_subs:
+                    mode_desc = "潛力榜 (Rising)" if discovery_mode == "rising" else "熱門榜 (Hot)"
+                    for sub in reddit_subs:
+                        account_manager.update_account_status(acc_id, "雷達掃描", f"正在掃描 Reddit r/{sub} {mode_desc} (門檻 {min_upvotes} 讚)...")
+                        p_list.extend(await fetch_top_reddit_posts(sub, min_upvotes=min_upvotes, sort_type=discovery_mode))
+                elif curated_only:
+                    print(f"[{acc_id}] ⏭️ curated_only 已開啟且尚未設定 reddit_subreddits，略過 Reddit")
 
             for p in p_list:
-                p["source_platform"] = src_name
+                p.setdefault("source_platform", src_name)
+                if curated_only and p.get("author_handle"):
+                    p["is_curated_source"] = True
                 raw_posts.append(p)
         except Exception as e:
             print(f"[{acc_id}] 來源平台 {src_name} 抓取警告: {e}")
@@ -218,13 +272,32 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
         passed_candidates, rejected_candidates, exception_candidates = rule_engine.filter_candidates(available_candidates)
 
         if passed_candidates:
-            added_count = content_queue.enqueue_candidates(passed_candidates, set(history))
-            print(f"[{acc_id}] 📥 已將 {added_count} 篇優質素材匯入 200 篇容量儲備庫 (目前庫存: {len(content_queue.load_queue())} 篇)")
+            added_count = content_queue.enqueue_candidates(passed_candidates, set(history), audience_profile=audience_profile)
+            print(f"[{acc_id}] 📥 已將 {added_count} 篇精選素材匯入蓄水池 (目前庫存: {len(content_queue.load_queue())} 篇)")
     else:
-        print(f"[{acc_id}] ℹ️ 本次來源平台暫無全新未發布貼文，直接由 200 篇素材儲備庫挑選排程文章發布。")
+        print(f"[{acc_id}] ℹ️ 本次來源平台暫無全新未發布貼文，將檢查 7 天冷卻爆文與蓄水池儲備。")
 
-    # 4. 時段智慧選品：無論本次有無抓到新文章，均從 200 篇素材庫中挑選最適合當前時段之熱門/攻略素材
-    candidate = content_queue.pop_next_post_for_slot()
+    # 3.5 檢查 Threads 7 天冷卻爆款倉庫 (Pillar 4)：期滿者改寫文案（意思不變、圖片/影片不變）並送入蓄水池
+    if target_platform.lower() == "threads" and not is_fast_track:
+        try:
+            import threads_viral_vault
+            matured_vault_items = threads_viral_vault.get_matured_vault_posts(acc_id, limit=2)
+            for mv in matured_vault_items:
+                repost_cand_id = f"repost_{mv['id']}"
+                if repost_cand_id in history or content_queue.is_already_posted(repost_cand_id):
+                    threads_viral_vault.mark_vault_post_status(acc_id, mv["id"], "reposted")
+                    continue
+                rewritten = rewrite_viral_post_preserving_meaning(mv["original_text"], ai_config)
+                v_cand = threads_viral_vault.build_queue_candidate_from_vault(mv, rewritten)
+                added_v = content_queue.enqueue_candidates([v_cand], set(history), audience_profile=audience_profile)
+                if added_v > 0:
+                    threads_viral_vault.mark_vault_post_status(acc_id, mv["id"], "queued")
+                    print(f"♻️ [Viral Vault] 7 天冷卻期滿爆款已換寫文案並進入蓄水池: {mv['id']}")
+        except Exception as ve:
+            print(f"⚠️ [{acc_id}] 檢查 7 天爆文冷卻庫異常: {ve}")
+
+    # 4. 時段＋受眾智慧選品：依台灣時段與受眾匹配分從蓄水池挑選最佳素材
+    candidate = content_queue.pop_next_post_for_slot(audience_profile=audience_profile)
     if not candidate:
         if passed_candidates:
             candidate = passed_candidates[0]
@@ -244,11 +317,15 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
     prio_tag = " [🔥 建設性攻略/實用乾貨]" if candidate.get("is_priority_guide") else ""
     account_manager.update_account_status(acc_id, "鎖定目標", f"鎖定 [{candidate.get('source_platform')}]{prio_tag}：{candidate['title'][:35]}... (👍 {candidate['upvotes']})")
 
-    # 4. AI 1:1 道地翻譯 (純搬運，嚴格不改動內容、不標作者、在地遊戲譯名)
+    # 4. 文案準備：若為 7 天冷卻倉庫預先重寫文案則直接沿用，否則執行 AI 道地翻譯
     try:
-        account_manager.update_account_status(acc_id, "AI 道地翻譯", f"傳送至 AI 執行 1:1 忠實翻譯，目標語言：【{account.get('target_region')}】...")
-        raw_text = candidate.get("full_content") or candidate.get("title")
-        localized_text = call_ai_proxy(raw_text, ai_config)
+        if candidate.get("prewritten_text"):
+            account_manager.update_account_status(acc_id, "爆款改寫", "已採用 7 天冷卻期滿重寫文案（保持原意、原圖/原片不變）...")
+            localized_text = candidate["prewritten_text"]
+        else:
+            account_manager.update_account_status(acc_id, "AI 道地翻譯", f"傳送至 AI 執行 1:1 忠實翻譯，目標語言：【{account.get('target_region')}】...")
+            raw_text = candidate.get("full_content") or candidate.get("title")
+            localized_text = call_ai_proxy(raw_text, ai_config)
     except Exception as e:
         account_manager.record_account_error(acc_id, "AI 翻譯階段 (AI Brain Proxy)", e)
         return False
@@ -256,9 +333,13 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
     # 智慧長文分段：主內文 + 留言區續篇
     main_text, comment_text = split_post_for_threads(localized_text)
 
-    # 4. 媒體下載階段
+    # 4. 媒體下載階段 (若冷卻庫已保留本地圖影檔，直接沿用原檔不變)
     media_path = None
-    if candidate.get("media_type") in ["IMAGE", "VIDEO"] and candidate.get("media_url"):
+    local_candidate_media = candidate.get("local_media_path")
+    if local_candidate_media and os.path.exists(local_candidate_media):
+        media_path = os.path.abspath(local_candidate_media)
+        print(f"🖼️ [原圖/原片沿用] 直接使用 7 天冷卻倉庫保存之原檔: {media_path}")
+    elif candidate.get("media_type") in ["IMAGE", "VIDEO"] and candidate.get("media_url"):
         try:
             account_manager.update_account_status(acc_id, "媒體處理", f"偵測到 {candidate['media_type']} 媒體，下載並轉碼...")
             media_path = download_media(candidate["media_type"], candidate["media_url"], candidate["id"])
@@ -278,7 +359,13 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
         account_manager.record_account_error(acc_id, f"Playwright 自動發布階段 ({target_platform} Publisher)", e)
         return False
 
-    # 成功寫入去重歷史、成效情報日誌並推算下一次巡航時間
+    # 成功寫入去重歷史、更新 7 天爆款重發狀態、成效情報日誌並推算下一次巡航時間
+    if candidate.get("is_vault_repost") and candidate.get("vault_id"):
+        try:
+            import threads_viral_vault
+            threads_viral_vault.mark_vault_post_status(acc_id, candidate["vault_id"], "reposted")
+        except Exception:
+            pass
     account_manager.add_account_history(acc_id, candidate["id"])
     content_queue.record_posted_id(candidate["id"])
     account_manager.log_post_analytics(acc_id, {

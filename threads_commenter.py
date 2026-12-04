@@ -56,58 +56,62 @@ def get_today_comment_count(acc_id: str) -> int:
             count += 1
     return count
 
-async def search_hot_threads(page, keyword: str, limit: int = 6) -> list:
+async def search_hot_threads(page, keyword: str, limit: int = 6, sort_recent: bool = True) -> list:
     """
-    透過 Threads 官方搜尋雷達掃描指定關鍵字的即時熱門話題
+    透過 Threads 官方搜尋雷達掃描指定關鍵字的最新或熱門話題：
+    - sort_recent=True 時優先搜尋 &serp_type=recent（最新貼文），找剛發文的人聊天回覆率最高！
+    - 若最新結果為 0，自動退回 serp_type=default。
     """
     encoded_kw = urllib.parse.quote(keyword)
-    search_url = f"https://www.threads.net/search?q={encoded_kw}&serp_type=default"
-    print(f"🔍 [Threads 海巡] 正在搜尋關鍵字「{keyword}」: {search_url}")
-    
-    try:
-        await page.goto(search_url, wait_until="domcontentloaded", timeout=25000)
-        await page.wait_for_timeout(3500)
-    except Exception as e:
-        print(f"⚠️ [Threads 海巡] 搜尋頁面載入警告: {e}")
-        await page.wait_for_timeout(2000)
+    serp_type = "recent" if sort_recent else "default"
+    search_url = f"https://www.threads.net/search?q={encoded_kw}&serp_type={serp_type}"
+    print(f"🔍 [Threads 海巡] 正在搜尋關鍵字「{keyword}」({serp_type}): {search_url}")
 
-    # 抓取頁面所有結構化貼文資訊
-    posts_data = await page.evaluate(r'''() => {
-        const results = [];
-        const seenUrls = new Set();
-        
-        // 抓取所有貼文容器
-        const containers = Array.from(document.querySelectorAll('div[data-pressable-container="true"], article, div[role="article"]'));
-        for (const c of containers) {
-            const link = c.querySelector('a[href*="/post/"]');
-            if (!link) continue;
-            
-            // 清理網址，排除 /media 等尾綴
-            let href = link.href;
-            const match = href.match(/(https:\/\/(www\.)?threads\.(net|com)\/@[^\/]+\/post\/[a-zA-Z0-9_\-]+)/);
-            if (!match) continue;
-            const cleanUrl = match[1].replace('threads.com', 'threads.net');
-            
-            if (seenUrls.has(cleanUrl)) continue;
-            seenUrls.add(cleanUrl);
+    async def _scrape_search_url(target_url: str) -> list:
+        try:
+            await page.goto(target_url, wait_until="domcontentloaded", timeout=25000)
+            await page.wait_for_timeout(3500)
+        except Exception as e:
+            print(f"⚠️ [Threads 海巡] 搜尋頁面載入警告: {e}")
+            await page.wait_for_timeout(2000)
 
-            // 提取作者
-            const authorMatch = cleanUrl.match(/@([^\/]+)/);
-            const author = authorMatch ? authorMatch[1] : "";
+        return await page.evaluate(r'''() => {
+            const results = [];
+            const seenUrls = new Set();
 
-            // 提取內文
-            const text = (c.innerText || "").replace(/\\s+/g, ' ').trim();
+            const containers = Array.from(document.querySelectorAll('div[data-pressable-container="true"], article, div[role="article"]'));
+            for (const c of containers) {
+                const link = c.querySelector('a[href*="/post/"]');
+                if (!link) continue;
 
-            results.push({
-                url: cleanUrl,
-                author: author,
-                text: text.slice(0, 300)
-            });
-        }
-        return results;
-    }''')
-    
-    print(f"📊 [Threads 海巡] 關鍵字「{keyword}」探索到 {len(posts_data)} 則有效貼文")
+                let href = link.href;
+                const match = href.match(/(https:\/\/(www\.)?threads\.(net|com)\/@[^\/]+\/post\/[a-zA-Z0-9_\-]+)/);
+                if (!match) continue;
+                const cleanUrl = match[1].replace('threads.com', 'threads.net');
+
+                if (seenUrls.has(cleanUrl)) continue;
+                seenUrls.add(cleanUrl);
+
+                const authorMatch = cleanUrl.match(/@([^\/]+)/);
+                const author = authorMatch ? authorMatch[1] : "";
+                const text = (c.innerText || "").replace(/\s+/g, ' ').trim();
+
+                results.push({
+                    url: cleanUrl,
+                    author: author,
+                    text: text.slice(0, 320)
+                });
+            }
+            return results;
+        }''')
+
+    posts_data = await _scrape_search_url(search_url)
+    if sort_recent and not posts_data:
+        fallback_url = f"https://www.threads.net/search?q={encoded_kw}&serp_type=default"
+        print(f"ℹ️ [Threads 海巡] 最新貼文結果為空，退回 default 熱門搜尋: {fallback_url}")
+        posts_data = await _scrape_search_url(fallback_url)
+
+    print(f"📊 [Threads 海巡] 關鍵字「{keyword}」探索到 {len(posts_data)} 則有效貼文 (sort_recent={sort_recent})")
     return posts_data[:limit]
 
 async def post_thread_reply(page, post_url: str, reply_text: str) -> dict:
@@ -341,11 +345,12 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
         page = await context.new_page()
 
         try:
+            patrol_recent = bool(acc.get("patrol_sort_recent", True))
             for kw in kw_pool:
                 if commented_this_run >= max_comments:
                     break
 
-                candidates = await search_hot_threads(page, kw, limit=6)
+                candidates = await search_hot_threads(page, kw, limit=6, sort_recent=patrol_recent)
                 for post in candidates:
                     if commented_this_run >= max_comments:
                         break
@@ -379,8 +384,21 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
 
                     print(f"\n💡 [海巡選題選中] @{p_author}: {p_text[:60]}...")
                     
-                    # 1. 意圖評估器 (借鑑 kaymen99/sales-outreach 意圖狀態機)
                     import social_seller
+                    import threads_learner
+                    import web_search_helper
+
+                    kb = threads_learner.load_knowledge_base(acc_id)
+                    golden_quotes = kb.get("golden_comments", [])
+                    direct_kol_copy, matched_kol_refs = threads_learner.find_matching_kol_replies(p_text, kb, top_k=4)
+
+                    web_ctx = ""
+                    if web_search_helper.should_search_web(p_text):
+                        q_str = web_search_helper.build_search_query(p_text, game_name)
+                        web_ctx = web_search_helper.search_web_context(q_str, max_results=3)
+                        if web_ctx:
+                            print(f"🌐 [聯網查證] 已取得最新搜尋參考 ({len(web_ctx)} 字)")
+
                     intent_res = social_seller.evaluate_lead_intent(p_text, game_name, global_cfg)
                     if intent_res.get("is_target_game") is False:
                         print(f"⏭️ [AI 語境把關] 非目標遊戲 ({intent_res.get('reason', '無關')})，安全跳過！")
@@ -389,16 +407,22 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
                     is_lead = intent_res.get("should_reply", False)
                     intent_score = intent_res.get("intent_score", 3)
                     pain_point = intent_res.get("pain_point", "")
+                    community_name = acc.get("community_name") or "魔物獵人開荒語音 Discord 群"
+                    invite_hint = (
+                        f"若對話非常適合（例如找人組隊/問攻略/怕野團坐牢），可順勢用同好聊天語氣提起自己常駐的「{community_name}」（提醒主頁 Bio 有連結，勿貼網址）"
+                        if (intent_score >= 3 or is_lead) else ""
+                    )
 
                     if is_lead:
                         print(f"🎯 [精準潛在客戶] 命中痛點 ({intent_score}分): {pain_point}")
-                        # 2. 變色龍隱形推銷生成器 (借鑑 AICMO 80/20 黃金推銷提示詞)
                         target_reply = social_seller.generate_stealth_chameleon_reply(
                             post_text=p_text,
                             author=p_author,
                             pain_point=pain_point,
                             game_name=game_name,
-                            config=global_cfg
+                            config=global_cfg,
+                            web_context=web_ctx,
+                            kol_references=matched_kol_refs
                         )
                         if not target_reply:
                             print("⚠️ [海巡跳過] 變色龍回覆生成失敗，寧缺勿濫跳過此篇。")
@@ -408,22 +432,25 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
                         if intent_score <= 1:
                             print("⏭️ [海巡過濾] 意圖評分過低或無關，跳過。")
                             continue
-                        # 普通日常互動：載入實戰金句庫生成神回覆 (V2 靈動版)
-                        import threads_learner
-                        kb = threads_learner.load_knowledge_base(acc_id)
-                        golden_quotes = kb.get("golden_comments", [])
-                        target_reply = ai_engine.generate_witty_comment(
-                            post_text=p_text,
-                            author=p_author,
-                            game_name=game_name,
-                            persona=persona,
-                            config=global_cfg,
-                            golden_quotes=golden_quotes
-                        )
+                        if direct_kol_copy and not web_ctx:
+                            target_reply = direct_kol_copy
+                            print(f"📚 [KOL 資料庫直接複用]: {target_reply}")
+                        else:
+                            target_reply = ai_engine.generate_witty_comment(
+                                post_text=p_text,
+                                author=p_author,
+                                game_name=game_name,
+                                persona=persona,
+                                config=global_cfg,
+                                golden_quotes=golden_quotes,
+                                kol_reply_bank=matched_kol_refs,
+                                web_context=web_ctx,
+                                invite_hint=invite_hint
+                            )
                         if not target_reply:
                             print("⚠️ [海巡跳過] 神回覆生成失敗，寧缺勿濫跳過此篇。")
                             continue
-                        print(f"💬 [日常高情商神回覆]: {target_reply}")
+                        print(f"💬 [最新貼文聊天神回覆]: {target_reply}")
 
                     # 3. 執行發布
                     post_res = await post_thread_reply(page, p_url, target_reply)

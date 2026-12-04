@@ -500,12 +500,22 @@ def run_weekly_reflection(acc_id: str, posts_history: list, current_strategy: st
         "recommended_bio": fallback_bio
     }
 
-def generate_witty_comment(post_text: str, author: str, game_name: str, persona: dict, config: dict, golden_quotes: list = None) -> str:
+def generate_witty_comment(
+    post_text: str,
+    author: str,
+    game_name: str,
+    persona: dict,
+    config: dict,
+    golden_quotes: list = None,
+    kol_reply_bank: list = None,
+    web_context: str = "",
+    invite_hint: str = ""
+) -> str:
     """
-    Threads 24H 獲客海巡神回覆生成器 (V2 靈動版)：
-    1. 支援實戰高讚金句庫 (Golden Quotes) 檢索與情境照抄/微調
-    2. 字數極致精煉 (8~22 字)，節奏極快，角度刁鑽
-    3. 徹底剔除「口癖硬塞（假單/坐牢）」的機械復讀感
+    Threads 24H 獲客海巡神回覆生成器 (V3 主流 KOL 學習 ＋ 聯網搜尋 ＋ 聊天引流版)：
+    1. 支援從主流 Threads KOL 留言討論學習庫 (kol_reply_bank) 與高讚金句庫檢索情境並直接照抄/微調
+    2. 支援注入即時聯網搜尋摘要 (web_context)，面對提問與最新活動情報能給出準確答案
+    3. 支援於合適聊天時機自然帶出 Discord 社群邀請 (不塞生硬網址與廣告腔)
     """
     base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.openai.com/v1")).rstrip("/")
     api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
@@ -524,29 +534,52 @@ def generate_witty_comment(post_text: str, author: str, game_name: str, persona:
 {chr(10).join(q_lines)}
 """
 
+    kol_section = ""
+    if kol_reply_bank:
+        k_lines = []
+        for kr in kol_reply_bank[:4]:
+            k_lines.append(
+                f"- [KOL {kr.get('source_kol', '@主流帳號')}｜情境:{kr.get('trigger_context', '')}] ➔ 「{kr.get('reply_text', '')}」"
+            )
+        kol_section = f"""
+【已收錄主流 Threads 帳號熱門討論與神回覆參考庫（若貼文情境高度吻合，可直接照抄或微調語氣回答）】：
+{chr(10).join(k_lines)}
+"""
+
+    web_section = ""
+    if web_context:
+        web_section = f"""
+【最新聯網搜尋查證資料（對方提問或提及版本/活動/數據時，請以此最新事實為準作答）】：
+{web_context[:900]}
+"""
+
+    invite_section = ""
+    if invite_hint:
+        invite_section = f"""
+【社群聊開時機提示（僅在對方看起來想找人一起玩、問問題、或很適合交朋友時才自然順口帶一句，切忌每篇硬塞）】：
+{invite_hint}
+"""
+
+    max_len_rule = "15 ~ 55 個字" if (web_context or invite_hint) else "8 ~ 28 個字"
+
     prompt = f"""
-你是一位身在台灣 Threads 的頂級「神回覆」玩家高手。
-請針對以下這篇 Threads 貼文，以「熱愛【{game_name}】的同行者」視角，留下一句極度好笑、中肯吐槽或直擊靈魂的神回覆。
+你是一位身在台灣 Threads 的頂級「{identity}」玩家高手（說話風格：{tone_style}），平常最喜歡逛最新貼文跟玩家聊天交朋友。
+請針對以下這篇最新 Threads 貼文，以「熱愛【{game_name}】的同行玩家」視角，留下讓人想接著回你、能真正聊起來的自然回覆。
 
 【原貼文資訊】：
 - 原作者：@{author}
 - 原文內容：
 \"\"\"{post_text}\"\"\"
-{quote_section}
-【神回覆黃金鐵律（嚴格執行）】：
-1. 【極短精煉，絕不囉嗦】：字數嚴格控制在 8 ~ 22 個字以內！一句話點破盲點或接梗，多一個字都是廢話。
-2. 【嚴格禁止機械復讀口癖】：
-   - 絕對禁止在每篇留言都提到「假單送出去了」、「坐牢」、「貓車」。只有在對方剛好在聊請假或翻車時才能提，不要像機器人一樣硬塞！
-3. 【情境精準匹配】：
-   - 若金句庫中有高契合度的回覆，優先「直接照抄」或「微調一兩個字」使用！
-   - 若對方發問：一句超中肯大實話回答（例如「你朋友玩哪款你就玩哪款」）。
-   - 若對方抱怨/崩潰：一句高級毒舌吐槽或「這我」。
-   - 若對方分享帥圖/高光：一句刁鑽讚美或羨慕。
-4. 【死罪紅線】：
-   - 嚴禁求追蹤、看主頁、求讚、我是小編。
-   - 嚴禁「哈哈」、「嗨！」、「哈囉！」、「你好！」開頭。
-   - 嚴禁大陸用語（視頻、老鐵、給力、牛逼）。
-5. 【輸出要求】：直接輸出最終神回覆（單句），不要引號、不要多餘解釋。
+{kol_section}{quote_section}{web_section}{invite_section}
+【回覆黃金鐵律（嚴格執行）】：
+1. 【真人聊天感，字數 {max_len_rule}】：不要公式化、不要機器人腔，讓對方看到會想接話回你（必要時可補一個輕鬆追問或接梗）。
+2. 【照抄與融合】：如果上述「KOL 神回覆參考庫」或「破千讚金句庫」有一模一樣情境的經典回法，直接照抄或微調 1~2 個字即可！
+3. 【聯網事實優先】：若有提供【最新聯網搜尋查證資料】，回覆對方問題時直接給出正確精簡結論，展現真大佬實力。
+4. 【禁止機械復讀】：絕對禁止硬塞「假單送出去了」、「坐牢」、「貓車」，除非原文真正在聊相關話題。
+5. 【死罪紅線】：
+   - 嚴禁求追蹤、官方客服口吻、不要放任何 http/https 網址。
+   - 嚴禁「哈哈」、「嗨！」、「哈囉！」、「你好！」開頭，嚴禁大陸用語（視頻、老鐵、給力、牛逼）。
+6. 【輸出要求】：直接輸出最終單則回覆，不要引號、不要多餘解釋。
 """
     headers = {
         "Authorization": f"Bearer {api_key}",
@@ -583,9 +616,9 @@ def generate_witty_comment(post_text: str, author: str, game_name: str, persona:
 def _post_chat_with_retry(prompt_messages: list, config: dict, temperature: float = 0.4, timeout: int = 30) -> str:
     """共用 AI 請求 helper（含環境變數優先讀取、自動模型備援與重試）"""
     import time
-    base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL", "https://api.relayrouter.ai/v1")).rstrip("/")
-    api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY", "")
-    primary_model = os.getenv("AI_MODEL") or config.get("AI_MODEL", "gemini-3.5-flash-lite")
+    base_url = (os.getenv("AI_BASE_URL") or config.get("AI_BASE_URL") or "https://api.relayrouter.ai/v1").rstrip("/")
+    api_key = os.getenv("AI_API_KEY") or config.get("AI_API_KEY") or ""
+    primary_model = os.getenv("AI_MODEL") or config.get("AI_MODEL") or "gemini-3.5-flash-lite"
     headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
 
     models_to_try = [primary_model]
@@ -779,6 +812,39 @@ def generate_fb_group_patrol_comment(post_text: str, products_list: list, config
     if cleaned.upper().startswith("SKIP") or len(cleaned) < 4:
         return ""
     return cleaned
+
+
+def rewrite_viral_post_preserving_meaning(original_text: str, config: dict, web_context: str = "") -> str:
+    """
+    7 天冷卻爆款二發文案改寫器 (Pillar 4)：
+    在「意思完全不變、核心笑點/攻略重點不變、配圖/影片不變」的前提下，
+    換一套全新的第一人稱敘事角度、鉤子與排版重寫文案，避免重複感且適合台灣 Threads。
+    """
+    game_name = config.get("GAME_NAME", "遊戲")
+    custom_tags = config.get("CUSTOM_TAGS", "")
+    web_note = f"\n【最新聯網查證補充】：\n{web_context[:600]}\n" if web_context else ""
+
+    prompt = f"""
+你是一位深諳台灣 Threads 演算法的《{game_name}》人氣創作者。
+以下是一篇 7 天前在同社群爆紅過的貼文原稿（我們將搭配「原本同一張圖片或同一支影片」重新發布）：
+
+【7 天前原爆款文案】：
+\"\"\"{original_text}\"\"\"
+{web_note}
+【文案換骨改寫鐵律（必須嚴格遵守）】：
+1. **意思與結論 100% 不變**：原本想表達的梗、吐槽點、攻略結論或畫面亮點必須完整保留，只是換成「全新的說法、全新開頭鉤子、不同句式與斷行節奏」。
+2. **高度去重防撞文**：絕對不能直接照抄原句（相似度低於 40%），請換成台灣玩家第一人稱分享給朋友看的口吻（例如「講真每次看到這個還是會笑死…」、「昨天剛複習完這招才發現…」），搭配原本的圖片/影片看依然完全合理！
+3. **極簡留白排版**：配合 Threads 手機閱讀節奏，控制在 3 ~ 6 行短句內（必要攻略可稍長），繁體中文台灣用語（嚴禁簡體或中國網路流行語）。
+4. **Hashtag 規範**：若保留標籤請精簡在 1~2 個（可參考：{custom_tags}），嚴禁出現原創作者帳號 @mention 或「轉發」。
+5. **直接輸出改寫後可發布的貼文正文**，不要加任何前言、引號或解釋。
+"""
+    res = _post_chat_with_retry([{"role": "user", "content": prompt}], config, temperature=0.72, timeout=30)
+    if res:
+        cleaned = res.strip().strip('"').strip("'").strip()
+        if cleaned:
+            return cleaned
+    return original_text
+
 
 
 

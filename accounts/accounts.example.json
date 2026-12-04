@@ -19,12 +19,40 @@
       "discovery_mode": "rising",
       "custom_tags": "#魔物獵人旅人 #魔物獵人 #MonsterHunterWilds",
       "source_platforms": [
-        "巴哈姆特",
-        "Reddit",
         "X",
         "Twitch",
         "YouTube"
       ],
+      "curated_only": true,
+      "curated_sources": {
+        "x_handles": [
+          "monsterhunter",
+          "MH_Wilds"
+        ],
+        "youtube_channels": [
+          "https://www.youtube.com/@monsterhunter/shorts"
+        ],
+        "twitch_channels": [
+          "capcomusa"
+        ],
+        "threads_handles": [],
+        "bahamut_boards": [],
+        "reddit_subreddits": []
+      },
+      "target_threads_kols": [],
+      "community_name": "魔物獵人荒野開荒語音 Discord 群",
+      "preferred_topics": [
+        "魔物獵人",
+        "MHWilds",
+        "配裝",
+        "攻略",
+        "武器",
+        "更新",
+        "迷因"
+      ],
+      "viral_vault_min_likes": 80,
+      "viral_vault_cooldown_days": 7,
+      "patrol_sort_recent": true,
       "auto_like_own_comments": true,
       "strategy_prompt": "先以熱門程度判別，然後思考對於我們受眾有沒有吸引力即可。",
       "schedule_type": "fixed_times",
