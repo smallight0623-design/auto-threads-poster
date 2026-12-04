@@ -3598,5 +3598,33 @@
     "error": null,
     "id": "cmt_20261204012022_534",
     "created_at": "2026-12-04 01:20:22"
+  },
+  {
+    "post_url": "https://www.threads.net/@c.kevin_23/post/DZtwfOmkxbT",
+    "author": "c.kevin_23",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "c.kevin_23\n魔物獵人荒野\n06/18/26\n不好意思想請教一下，我最近被歷戰王鎖刃教訓，有吃藥和吃飯，在帶了三個NPC（有笛）的情況下還打不完，傷口也都有戳到但感覺傷害有點刮痧，撇除實力我還有哪邊能加強嗎？  \nTranslate",
+    "comment_text": "帶滿三個NPC會讓魔物血量倍增但NPC輸出偏低，反而更難在時間內打完，建議只帶一隻支援或單人配貓打最穩；另外鎖刃龍屬性吸收普通，武器優先撐高物理面板與弱點特效。我後來也是卡關才跟晚上固定開語音的幾個DC獵友一起刷，有人幫忙控場跟報招真的輕鬆很多。",
+    "is_sales_lead": true,
+    "intent_score": 5,
+    "pain_point": "打歷戰王鎖刃傷害不足打不完",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204013457_319",
+    "created_at": "2026-12-04 01:34:57"
+  },
+  {
+    "post_url": "https://www.threads.net/@sakitama_k20/post/DZPAsm2jxU5",
+    "author": "sakitama_k20",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "sakitama_k20\n魔物獵人荒野\n06/06/26\n新怪亮相有點恐懼\n這似曾相識的動作 (；´∀｀)\n想起當年叫支援的彩鳥\n尤其紅彩鳥甚至會召喚亞種\n叫出黃瓜更是心都涼了🤯  \nTranslate\n \n1\n/\n2\n83\n9\n7",
+    "comment_text": "以前是叫黃瓜，荒野該不會直接叫兩隻鎖刃龍吧😱",
+    "is_sales_lead": false,
+    "intent_score": 3,
+    "pain_point": "無",
+    "status": "success",
+    "error": null,
+    "id": "cmt_20261204013546_798",
+    "created_at": "2026-12-04 01:35:46"
   }
 ]
