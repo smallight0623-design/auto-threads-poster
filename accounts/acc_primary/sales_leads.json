@@ -810,5 +810,19 @@
     "error": null,
     "id": "lead_20261204013457_831",
     "created_at": "2026-12-04 01:34:57"
+  },
+  {
+    "post_url": "https://www.threads.net/@hzhwang/post/DPdVccCE_6A",
+    "author": "hzhwang",
+    "keyword": "魔物獵人荒野",
+    "post_snippet": "hzhwang\n魔物獵人荒野\n10/06/25\n雖然還在卡關，但是身為ff14雲玩家的我看定番的演出還是很感動\n原來光戰們在打的都是這種活蹦亂跳的怪物嗎…\nomega還是到暴走模式後就GG了，火抗撐上去容錯有好一點，但是波動砲還是超痛\n（泡",
+    "comment_text": "暴走後波動砲前搖算長，聽到音效立刻收刀往側面飛撲（無敵幀超長）最穩，別貪刀硬扛。這隻機制多，單打容易精神衰弱，我後來都在 DC 語音群揪幾個熟面孔晚上一起刷，有人幫忙拉仇恨跟報招真的輕鬆超多！",
+    "is_sales_lead": true,
+    "intent_score": 4,
+    "pain_point": "Omega暴走後易GG、波動砲超痛",
+    "status": "success",
+    "error": null,
+    "id": "lead_20261204030436_672",
+    "created_at": "2026-12-04 03:04:36"
   }
 ]
