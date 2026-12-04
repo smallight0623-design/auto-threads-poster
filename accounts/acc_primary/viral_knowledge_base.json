@@ -1,8 +1,99 @@
 {
-  "golden_comments": [],
-  "kol_reply_bank": [],
-  "viral_topic_seeds": [],
-  "posting_techniques": [],
-  "last_learned_at": "",
-  "last_learned_date": ""
+  "golden_comments": [
+    {
+      "scenario": "遇到玩家為角色傷害或常理崩潰時",
+      "quote": "也太虧賊",
+      "category": "幽默接梗",
+      "punchline_power": 8,
+      "learned_at": "2026-12-04 13:49"
+    },
+    {
+      "scenario": "面對過於誇張或看不懂操作的操作文",
+      "quote": "在你斷滑之前 你應該先把最基本的接花練好：）",
+      "category": "毒舌吐槽",
+      "punchline_power": 9,
+      "learned_at": "2026-12-04 13:49"
+    },
+    {
+      "scenario": "裝備改動或角色大改造成環境崩壞時",
+      "quote": "永遠懷念",
+      "category": "自嘲共鳴",
+      "punchline_power": 8,
+      "learned_at": "2026-12-04 13:49"
+    }
+  ],
+  "kol_reply_bank": [
+    {
+      "source_kol": "@yz_aov_news",
+      "trigger_context": "討論下賽季角色的強度或裝備機制改動",
+      "topic_keywords": [
+        "下賽季",
+        "裝備",
+        "強度",
+        "射手"
+      ],
+      "reply_text": "艾琳玩家下賽季只需要完成以下事情：1.出法球 2.疊滿大招 3.按凝霜 4.繃住",
+      "can_copy_verbatim": true,
+      "category": "聊天接梗",
+      "learned_at": "2026-12-04 13:49"
+    },
+    {
+      "source_kol": "傳說對決討論串",
+      "trigger_context": "抱怨新造型或大廳登入音樂很難聽",
+      "topic_keywords": [
+        "音樂",
+        "難聽",
+        "造型",
+        "主頁"
+      ],
+      "reply_text": "單純吐槽改成那麼難聽而已，一堆人看不懂字😅",
+      "can_copy_verbatim": true,
+      "category": "共鳴吐槽",
+      "learned_at": "2026-12-04 13:49"
+    },
+    {
+      "source_kol": "傳說對決討論串",
+      "trigger_context": "貼出高難度角色（如弗洛倫）失誤或半半卡卡的影片",
+      "topic_keywords": [
+        "洛倫",
+        "斷滑",
+        "接技",
+        "練習場"
+      ],
+      "reply_text": "在你斷滑之前，應該先把最基本的接技練好：）",
+      "can_copy_verbatim": true,
+      "category": "毒舌吐槽",
+      "learned_at": "2026-12-04 13:49"
+    }
+  ],
+  "viral_topic_seeds": [
+    {
+      "topic": "新賽季角色強度暴改與版本陷阱",
+      "why_viral": "玩家對平衡性極度敏感，容易引發「T0跟狗一樣」或「這角色根本廢了」的對立討論。",
+      "angle": "直接點出某隻角色下賽季「只需要按哪幾個鍵就能秒人或痛苦」的懶人包步驟。",
+      "learned_at": "2026-12-04 13:49"
+    },
+    {
+      "topic": "遊戲內新音樂或造型的審美災難",
+      "why_viral": "直擊所有日常上線玩家的痛點，吐槽文比官方公告更容易引起共鳴與站隊。",
+      "angle": "用極度主觀、直白且帶有微小情緒的字眼（如：難聽到想退遊）切入。",
+      "learned_at": "2026-12-04 13:49"
+    }
+  ],
+  "posting_techniques": [
+    {
+      "pattern_name": "直白吐槽痛點＋情緒化短句收尾",
+      "format_example": "[角色/遊戲] [具體超標/崩潰現象]...\n1. [步驟1]\n2. [步驟2]\n3. 繃住",
+      "why_it_works": "開門見山直戳痛點，條列式排版易讀，最後用「繃住/笑死」等短結尾引發共鳴。",
+      "learned_at": "2026-12-04 13:49"
+    },
+    {
+      "pattern_name": "逆風反問＋自嘲結尾",
+      "format_example": "怎麼沒有人喜歡我[誇張道具/角色]？\n引擎催下去的真的好爽啊\n(或：我豪爛WW)",
+      "why_it_works": "用帶點主觀偏好或自我懷疑的疑問句開頭，能第一秒抓住房客眼球並吸引同溫層留言反駁或附和。",
+      "learned_at": "2026-12-04 13:49"
+    }
+  ],
+  "last_learned_at": "2026-12-04 13:49:02",
+  "last_learned_date": "2026-12-04"
 }
