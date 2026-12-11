@@ -25,5 +25,32 @@
       "night"
     ],
     "enqueued_at": "2026-12-11 22:02:26"
+  },
+  {
+    "id": "repost_th_DgV2Qd0kuEv",
+    "title": "講真每次看到這幕還是會笑死⋯",
+    "full_content": "講真每次看到這幕還是會笑死⋯\n到底是要人家吃什麼飯啦\n直到我按大招才想到他還在外面晃\n\n#傳說對決 #傳說對決日常",
+    "prewritten_text": "講真每次看到這幕還是會笑死⋯\n到底是要人家吃什麼飯啦\n直到我按大招才想到他還在外面晃\n\n#傳說對決 #傳說對決日常",
+    "source_platform": "Threads (7日爆文重製)",
+    "author_handle": "@haoyu._.0624",
+    "is_curated_source": true,
+    "is_vault_repost": true,
+    "vault_id": "th_DgV2Qd0kuEv",
+    "media_type": "VIDEO",
+    "media_url": "blob:https://www.threads.com/6adc3e52-55b2-45c0-9ff8-d88651f3ce35",
+    "local_media_path": null,
+    "upvotes": 2100,
+    "replies_count": 0,
+    "is_priority_guide": false,
+    "priority_reason": "",
+    "audience_score": 96,
+    "audience_fit_reason": "指定頭部帳號(@haoyu._.0624) + 7天冷卻爆款二發 + 動態影音吸睛",
+    "instant_priority": false,
+    "timeslot_buckets": [
+      "afternoon",
+      "lunch",
+      "night"
+    ],
+    "enqueued_at": "2026-12-11 23:02:33"
   }
 ]
