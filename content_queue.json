@@ -1,1 +1,29 @@
-[]
+[
+  {
+    "id": "repost_th_DgfcIXEGAlm",
+    "title": "不是 哪裡來的中二技能",
+    "full_content": "不是 哪裡來的中二技能\n這畫面卡住真的會以為自己按到 Pause 鍵...\n是要我直接原地登出嗎？\n\n#傳說對決 #傳說對決日常",
+    "prewritten_text": "不是 哪裡來的中二技能\n這畫面卡住真的會以為自己按到 Pause 鍵...\n是要我直接原地登出嗎？\n\n#傳說對決 #傳說對決日常",
+    "source_platform": "Threads (7日爆文重製)",
+    "author_handle": "@lyc._.1012",
+    "is_curated_source": true,
+    "is_vault_repost": true,
+    "vault_id": "th_DgfcIXEGAlm",
+    "media_type": "VIDEO",
+    "media_url": "blob:https://www.threads.com/789d32db-9147-4e14-8600-7045c115f1dd",
+    "local_media_path": null,
+    "upvotes": 2500,
+    "replies_count": 0,
+    "is_priority_guide": false,
+    "priority_reason": "",
+    "audience_score": 96,
+    "audience_fit_reason": "指定頭部帳號(@lyc._.1012) + 7天冷卻爆款二發 + 動態影音吸睛",
+    "instant_priority": false,
+    "timeslot_buckets": [
+      "afternoon",
+      "lunch",
+      "night"
+    ],
+    "enqueued_at": "2026-12-11 22:02:26"
+  }
+]
