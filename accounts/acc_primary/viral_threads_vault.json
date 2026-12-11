@@ -301,7 +301,7 @@
     "cooldown_days": 7,
     "collected_at": "2026-12-05 00:07:20",
     "repost_after": "2026-12-12 00:07:20",
-    "status": "cooling"
+    "status": "queued"
   },
   {
     "id": "th_DgULYh9kemu",
@@ -333,7 +333,7 @@
     "cooldown_days": 7,
     "collected_at": "2026-12-05 00:07:20",
     "repost_after": "2026-12-12 00:07:20",
-    "status": "cooling"
+    "status": "queued"
   },
   {
     "id": "th_De9ssCCk4F2",
