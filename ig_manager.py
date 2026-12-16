@@ -227,6 +227,11 @@ def reply_ig_comments(acc_id: str, token: str, ig_user_id: str, products: list, 
                     "reply_text": reply_text,
                     "replied_at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                 }
+                try:
+                    import hq_inbox
+                    hq_inbox.notify_owner_handoff("Instagram 留言", f"@{cmt.get('username', '買家')}", c_text, reply_text)
+                except Exception:
+                    pass
                 print(f"💬 [IG 留言回覆] @{cmt.get('username', '買家')}: {c_text[:25]} ➔ {reply_text}")
 
     _save_json_state(acc_id, "ig_replied_comments.json", replied_map)
@@ -301,6 +306,11 @@ def reply_ig_dms(acc_id: str, token: str, ig_user_id: str, products: list, confi
             past_msgs.append({"role": "buyer", "text": msg_text})
             past_msgs.append({"role": "seller", "text": reply_text})
             dm_history.setdefault("threads", {})[conv_id] = past_msgs[-10:]
+            try:
+                import hq_inbox
+                hq_inbox.notify_owner_handoff("Instagram 私訊", f"IG DM {str(sender_id)[-6:]}", msg_text, reply_text)
+            except Exception:
+                pass
             print(f"📩 [IG 私訊回覆] 買家({sender_id}): {msg_text[:25]} ➔ {reply_text}")
 
     dm_history["replied_msg_ids"] = list(replied_ids)[-500:]

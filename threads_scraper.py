@@ -1,7 +1,7 @@
 import sys
 import urllib.parse
 import asyncio
-from playwright.async_api import async_playwright
+import proxy_browser
 
 if sys.platform == "win32":
     try:
@@ -104,22 +104,13 @@ async def fetch_top_threads_posts(query: str, min_likes: int = 50, session_file:
     filter_param = "&serp_type=recent" if sort_recent else ""
     url = f"https://www.threads.net/search?q={encoded_query}{filter_param}"
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
-        )
-        context_kwargs = {
-            "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-            "viewport": {"width": 1920, "height": 1080}
-        }
+    async_pw, use_pr = proxy_browser.get_stealth_async_playwright()
+    async with async_pw() as p:
         import os
-        if session_file and os.path.exists(session_file):
-            context_kwargs["storage_state"] = session_file
-
-        context = await browser.new_context(**context_kwargs)
-        page = await context.new_page()
-        await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
+        sess = session_file if (session_file and os.path.exists(session_file)) else None
+        browser, context, page = await proxy_browser.open_stealth_browser_context(
+            p, platform="threads", session_file=sess, is_headless=True, use_patchright=use_pr
+        )
 
         try:
             await page.goto(url, wait_until="domcontentloaded", timeout=25000)
@@ -145,21 +136,12 @@ async def fetch_threads_user_posts(handles: list, min_likes: int = 30, session_f
     all_posts = []
     seen_ids = set()
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
+    async_pw, use_pr = proxy_browser.get_stealth_async_playwright()
+    async with async_pw() as p:
+        sess = session_file if (session_file and os.path.exists(session_file)) else None
+        browser, context, page = await proxy_browser.open_stealth_browser_context(
+            p, platform="threads", session_file=sess, is_headless=True, use_patchright=use_pr
         )
-        context_kwargs = {
-            "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
-            "viewport": {"width": 1920, "height": 1080}
-        }
-        if session_file and os.path.exists(session_file):
-            context_kwargs["storage_state"] = session_file
-
-        context = await browser.new_context(**context_kwargs)
-        page = await context.new_page()
-        await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
 
         try:
             for handle in clean_handles:

@@ -1,0 +1,14 @@
+[
+  {
+    "id": "aov_garena_news",
+    "name": "Garena 傳說對決官方公告",
+    "url": "https://moba.garena.tw/news",
+    "enabled": true
+  },
+  {
+    "id": "baha_aov_board",
+    "name": "巴哈姆特《傳說對決》哈啦板首頁",
+    "url": "https://forum.gamer.com.tw/B.php?bsn=30518",
+    "enabled": true
+  }
+]

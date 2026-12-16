@@ -2,6 +2,7 @@
 __pycache__/
 chrome_login_profile/
 fb_proxy_profile/
+proxy_profiles/
 *.py[cod]
 *$py.class
 *.so
@@ -14,6 +15,7 @@ threads_session.json
 facebook_session.json
 facebook_scraper_session.json
 x_session.json
+ig_session.json
 *session*.json
 *.session.json
 session.json

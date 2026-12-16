@@ -308,6 +308,11 @@ async def reply_fb_group_comments_playwright(acc_id: str, session_file: str, pro
                                 "reply_text": reply,
                                 "at": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
                             }
+                            try:
+                                import hq_inbox
+                                hq_inbox.notify_owner_handoff("Facebook 社團留言", "FB 社團買家", c_txt, reply)
+                            except Exception:
+                                pass
                             print(f"💬 [FB 留言下簡短回覆] {c_txt[:25]} ➔ {reply}")
                             break  # 每篇每輪最多回 1 則以維持擬真安全節奏
                 except Exception as pe:
@@ -615,6 +620,11 @@ async def reply_fb_personal_dms_playwright(acc_id: str, session_file: str, produ
                             past.append({"role": "buyer", "text": last_msg})
                             past.append({"role": "seller", "text": reply})
                             dm_state.setdefault("threads", {})[th["href"]] = past[-10:]
+                            try:
+                                import hq_inbox
+                                hq_inbox.notify_owner_handoff("Facebook 個人私訊", f"FB 買家 {th['href'].split('/')[-1][:10]}", last_msg, reply)
+                            except Exception:
+                                pass
                             print(f"📩 [FB 個人私訊回覆] {last_msg[:25]} ➔ {reply}")
                 except Exception as ie:
                     print(f"⚠️ [FB 個人私訊] 檢查 {inbox_url} 異常: {ie}")

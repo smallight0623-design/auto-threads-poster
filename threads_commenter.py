@@ -7,10 +7,10 @@ import urllib.parse
 import datetime
 import random
 import asyncio
-from playwright.async_api import async_playwright
 
 import account_manager
 import ai_engine
+import proxy_browser
 
 if sys.platform == "win32":
     try:
@@ -691,16 +691,35 @@ async def run_threads_patrol_async(acc_id: str, max_comments: int = 2) -> dict:
     results = []
     commented_this_run = 0
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(headless=True)
-        context = await browser.new_context(
-            storage_state=session_file,
-            viewport={'width': 1280, 'height': 900},
-            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36'
+    async_pw, use_pr = proxy_browser.get_stealth_async_playwright()
+    async with async_pw() as p:
+        browser, context, page = await proxy_browser.open_stealth_browser_context(
+            p,
+            platform="threads",
+            session_file=session_file,
+            is_headless=True,
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            use_patchright=use_pr,
         )
-        page = await context.new_page()
 
         try:
+            await page.goto("https://www.threads.net/", wait_until="domcontentloaded", timeout=25000)
+            await asyncio.sleep(3)
+            is_ok, reason = await proxy_browser.check_meta_session_health(page, "threads")
+            if not is_ok:
+                print(f"🚨 [Threads 海巡熔斷] {reason}")
+                proxy_browser.send_discord_alert(
+                    "🚨 Threads Session 失效警報（海巡已熔斷）",
+                    f"帳號：{acc_id}\n偵測原因：{reason}\n請至總部網站「固定 IP 安全登入中心」重新登入並擷取新 Cookie。"
+                )
+                return {
+                    "success": False,
+                    "session_invalid": True,
+                    "commented_count": 0,
+                    "error": reason,
+                    "today_count": today_count,
+                }
+
             # 0. 先檢查之前聊過或通知頁裡「對方有回我」的貼文，延續上下文聊天並找合適時機推廣群組
             followups = await follow_up_threads_conversations(
                 page, acc_id, acc, persona, global_cfg, threads_username, max_followups=max_comments

@@ -7,8 +7,8 @@
   "accounts": [
     {
       "id": "acc_primary",
-      "name": "dinosaur.56467484 (傳說對決)",
-      "enabled": true,
+      "name": "待綁定 Threads 新帳號 (傳說對決)",
+      "enabled": false,
       "target_region": "台灣 (繁體中文)",
       "game_name": "傳說對決",
       "source_platform": "巴哈姆特",

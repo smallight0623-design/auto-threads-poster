@@ -1,7 +1,7 @@
 import os
 import sys
 import asyncio
-from playwright.async_api import async_playwright
+import proxy_browser
 
 if sys.platform == "win32":
     try:
@@ -12,7 +12,7 @@ if sys.platform == "win32":
 
 async def post_to_threads(text: str, media_file_path: str = None, session_file: str = "threads_session.json", comment_text: str = None):
     """
-    透過 Playwright 自動載入 Cookie Session，發布文字與本地媒體檔案至 Threads
+    透過 Patchright + 台灣固定靜態 Proxy 自動載入 Cookie Session，發布文字與本地媒體檔案至 Threads
     若提供 comment_text，則在主貼文發布後，自動於該貼文留言區送出分段續篇 (支援超長攻略分段)
     """
     username = os.getenv("THREADS_USERNAME", "")
@@ -25,46 +25,34 @@ async def post_to_threads(text: str, media_file_path: str = None, session_file: 
 
     storage_state = session_file if os.path.exists(session_file) else None
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=True,
-            args=[
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-blink-features=AutomationControlled",
-                "--disable-dev-shm-usage"
-            ]
+    async_pw, use_pr = proxy_browser.get_stealth_async_playwright()
+    async with async_pw() as p:
+        browser, context, page = await proxy_browser.open_stealth_browser_context(
+            p,
+            platform="threads",
+            session_file=storage_state,
+            is_headless=True,
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            use_patchright=use_pr,
+            extra_args=["--disable-setuid-sandbox"],
         )
 
-        context = await browser.new_context(
-            storage_state=storage_state,
-            viewport={"width": 1280, "height": 900},
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
-        )
-        page = await context.new_page()
-
-        print("正在打開 Threads 首頁...")
+        print(f"正在打開 Threads 首頁... (引擎={'Patchright' if use_pr else 'Playwright'} | Proxy={'已掛載固定IP' if proxy_browser.get_proxy_url('threads') else '直連'})")
         await page.goto("https://www.threads.net/", wait_until="domcontentloaded")
         await asyncio.sleep(4)
 
-        # 檢驗登入狀態
-        is_login_page = "login" in page.url or await page.locator("input[name='username']").count() > 0
-        if is_login_page:
-            print("檢測到未登入，嘗試使用帳號密碼登入...")
-            if not username or not password:
-                await browser.close()
-                raise Exception("Threads 未處於登入狀態，且未提供帳密或有效 Session Cookie！請先在主控台匯入 Session。")
-
-            await page.goto("https://www.threads.net/login")
-            await page.fill("input[placeholder*='用戶名稱'], input[name='username']", username)
-            await page.fill("input[type='password']", password)
-            await page.click("div[role='button']:has-text('登入'), div[role='button']:has-text('Log in')")
-            
-            try:
-                await page.wait_for_url("https://www.threads.net/", timeout=25000)
-            except Exception:
-                await browser.close()
-                raise Exception("帳密登入超時！可能觸發了 Meta 安全驗證碼 (Captcha/SMS)。強烈建議使用主控台匯入本機登入後的 Session Cookie。")
+        # 檢驗登入狀態 (熔斷防禦)
+        is_ok, reason = await proxy_browser.check_meta_session_health(page, "threads")
+        if not is_ok:
+            print(f"🚨 [Threads 熔斷保護] 偵測到帳號需要重新登入或驗證 ({reason})！")
+            proxy_browser.send_discord_alert(
+                "🚨 Threads Session 失效警報（已自動熔斷停止操作）",
+                f"偵測原因：{reason}\n請至總部網站「固定 IP 安全登入中心」重新登入 Threads 帳號並自動抓取新 Cookie。"
+            )
+            await browser.close()
+            raise proxy_browser.SessionInvalidatedError(
+                f"Threads Session 已失效或需驗證 ({reason})，已啟動安全熔斷。"
+            )
 
         # 尋找並點擊可見的發文入口（優先尋找 aria-label="New thread" 等可見按鈕）
         print("尋找可見的發文按鈕 (New thread / What's new)...")
@@ -262,27 +250,26 @@ async def update_threads_bio(new_bio: str, session_file: str = "threads_session.
     if not os.path.exists(session_file):
         raise Exception(f"找不到 Session 檔案: {session_file}")
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=True,
-            args=[
-                "--no-sandbox",
-                "--disable-setuid-sandbox",
-                "--disable-blink-features=AutomationControlled",
-                "--disable-dev-shm-usage"
-            ]
+    async_pw, use_pr = proxy_browser.get_stealth_async_playwright()
+    async with async_pw() as p:
+        browser, context, page = await proxy_browser.open_stealth_browser_context(
+            p,
+            platform="threads",
+            session_file=session_file,
+            is_headless=True,
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            use_patchright=use_pr,
+            extra_args=["--disable-setuid-sandbox"],
         )
-        context = await browser.new_context(
-            storage_state=session_file,
-            viewport={"width": 1280, "height": 900},
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
-        )
-        page = await context.new_page()
 
         try:
             print("[Threads Bio Updater] 正在前往 Threads 個人主頁...")
             await page.goto("https://www.threads.net/", wait_until="domcontentloaded")
             await asyncio.sleep(2.5)
+            is_ok, reason = await proxy_browser.check_meta_session_health(page, "threads")
+            if not is_ok:
+                print(f"🚨 [Bio Updater 熔斷] {reason}")
+                return False
 
             # 透過 evaluate 尋找自己的個人檔案連結
             profile_url = await page.evaluate('''() => {
@@ -430,22 +417,31 @@ async def like_comments_on_own_posts(acc_id: str, username: str, session_file: s
     liked_this_run = 0
     checked_posts = 0
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=True,
-            args=["--no-sandbox", "--disable-setuid-sandbox", "--disable-blink-features=AutomationControlled", "--disable-dev-shm-usage"]
+    async_pw, use_pr = proxy_browser.get_stealth_async_playwright()
+    async with async_pw() as p:
+        browser, context, page = await proxy_browser.open_stealth_browser_context(
+            p,
+            platform="threads",
+            session_file=session_file,
+            is_headless=True,
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            use_patchright=use_pr,
+            extra_args=["--disable-setuid-sandbox"],
         )
-        context = await browser.new_context(
-            storage_state=session_file,
-            viewport={"width": 1280, "height": 900},
-            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
-        )
-        page = await context.new_page()
 
         try:
             print(f"❤️ [自家貼文護航] 前往主頁巡檢最近 {max_posts} 篇貼文留言: {profile_url}")
             await page.goto(profile_url, wait_until="domcontentloaded", timeout=25000)
             await asyncio.sleep(3.5)
+
+            is_ok, reason = await proxy_browser.check_meta_session_health(page, "threads")
+            if not is_ok:
+                print(f"🚨 [Threads 護航熔斷] {reason}")
+                proxy_browser.send_discord_alert(
+                    "🚨 Threads Session 失效警報（自家護航已熔斷）",
+                    f"偵測原因：{reason}\n請至總部網站「固定 IP 安全登入中心」重新登入。"
+                )
+                return {"success": False, "session_invalid": True, "liked_count": 0, "error": reason}
 
             # 若需要掃超過 8 篇，適度向下捲動載入更多主頁貼文
             scroll_rounds = 1 if max_posts <= 6 else 4

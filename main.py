@@ -47,6 +47,9 @@ async def run_patrol_task(acc_id: str, account: dict):
                 print(f"\n📚 [{acc_id}] 啟動今日 Threads 高強度衝浪學習並回報 Discord...")
                 learn_res = await threads_learner.run_daily_threads_learning(acc_id, notify_discord=True)
                 ran_learning_today = True
+                if learn_res.get("session_invalid"):
+                    print(f"🚨 [{acc_id}] Session 失效熔斷，取消後續自家點讚與海巡以保護帳號！")
+                    return
                 print(f"[{acc_id}] 📚 今日學習完成 (Discord 推播: {learn_res.get('discord_notified')})")
         except Exception as e:
             print(f"⚠️ [{acc_id}] Threads 每日學習執行異常: {e}")
@@ -59,7 +62,10 @@ async def run_patrol_task(acc_id: str, account: dict):
             username = acc_name.split("@")[-1].split()[0].strip() if "@" in acc_name else acc_name.split()[0].strip()
             if session_path and username:
                 sweep_limit = 25 if ran_learning_today else 5
-                await like_comments_on_own_posts(acc_id, username, session_path, max_posts=sweep_limit)
+                like_res = await like_comments_on_own_posts(acc_id, username, session_path, max_posts=sweep_limit)
+                if isinstance(like_res, dict) and like_res.get("session_invalid"):
+                    print(f"🚨 [{acc_id}] 自家護航偵測到 Session 失效，熔斷取消後續海巡！")
+                    return
         except Exception as e:
             print(f"⚠️ [{acc_id}] 自家貼文留言點讚異常: {e}")
 
@@ -253,6 +259,28 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
         except Exception as e:
             print(f"[{acc_id}] 來源平台 {src_name} 抓取警告: {e}")
 
+    # 1.5 執行 24H 官網/競品變動監控 (Changedetection 思路：有變化時自動通知 Discord 並納入高優先情報)
+    if target_platform.lower() == "threads" and account.get("enable_change_monitor", True):
+        try:
+            import change_monitor
+            cm_res = change_monitor.run_change_monitor_check(notify_discord=True)
+            for ch in cm_res.get("changes", []):
+                raw_posts.append({
+                    "id": f"cm_{ch['id']}_{ch.get('detected_at', '')[:10].replace('-', '')}",
+                    "title": f"官方公告／情報更新：{ch['name']}",
+                    "full_content": f"{ch['name']} 最新更新重點：\n{ch['summary']}\n詳情來源：{ch['url']}",
+                    "upvotes": 500,
+                    "media_type": "TEXT",
+                    "media_url": None,
+                    "permalink": ch["url"],
+                    "is_priority_guide": True,
+                    "is_curated_source": True,
+                    "author_handle": ch["name"],
+                    "source_platform": "變動監控雷達",
+                })
+        except Exception as cme:
+            print(f"[{acc_id}] 變動監控檢查略過: {cme}")
+
 
     # 2. 去重檢查與破裂級爆款過濾 (雙重校驗：帳號發布歷史 + 全局一週去重緩存)
     history = set(account_manager.get_account_history(acc_id))
@@ -359,6 +387,8 @@ async def _run_for_account_internal(acc_id: str, is_fast_track: bool = False):
             await post_to_threads(main_text, media_path, session_file=session_path, comment_text=comment_text)
     except Exception as e:
         account_manager.record_account_error(acc_id, f"Playwright 自動發布階段 ({target_platform} Publisher)", e)
+        if "SessionInvalidatedError" in type(e).__name__ or "熔斷" in str(e):
+            account_manager.update_account_status(acc_id, "⚠️ 需重新登入", "偵測到 Session 失效，已自動熔斷保護，請前往總部網站重登！", state="ERROR")
         return False
 
     # 成功寫入去重歷史、更新 7 天爆款重發狀態、成效情報日誌並推算下一次巡航時間

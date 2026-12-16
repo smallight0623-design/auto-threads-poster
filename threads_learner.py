@@ -507,21 +507,32 @@ async def run_daily_threads_learning(acc_id: str = "acc_primary", keywords: list
 
     import threads_scraper
     import threads_viral_vault
+    import proxy_browser
 
-    async with async_playwright() as p:
-        browser = await p.chromium.launch(
-            headless=True,
-            args=["--disable-blink-features=AutomationControlled", "--no-sandbox"]
+    async_pw, use_pr = proxy_browser.get_stealth_async_playwright()
+    async with async_pw() as p:
+        browser, context, page = await proxy_browser.open_stealth_browser_context(
+            p,
+            platform="threads",
+            session_file=session_file,
+            is_headless=True,
+            user_agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36",
+            use_patchright=use_pr,
         )
-        context = await browser.new_context(
-            storage_state=session_file,
-            viewport={'width': 1280, 'height': 900},
-            user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36'
-        )
-        page = await context.new_page()
-        await page.add_init_script("delete Object.getPrototypeOf(navigator).webdriver")
 
         try:
+            # 0. 先做 Session 健康檢查（失效立刻熔斷推警報）
+            await page.goto("https://www.threads.net/", wait_until="domcontentloaded", timeout=25000)
+            await asyncio.sleep(3)
+            is_ok, reason = await proxy_browser.check_meta_session_health(page, "threads")
+            if not is_ok:
+                print(f"🚨 [Threads 學習熔斷] {reason}")
+                proxy_browser.send_discord_alert(
+                    "🚨 Threads Session 失效警報（每日學習已熔斷）",
+                    f"帳號：{acc_id}\n偵測原因：{reason}\n請至總部網站「固定 IP 安全登入中心」重新登入。"
+                )
+                return {"success": False, "session_invalid": True, "error": reason}
+
             # 1. 高強度衝浪第一步：像人類一樣滑 Threads 首頁動態，吸收爆款排版與節奏
             home_samples, _ = await _human_scroll_and_collect(
                 page, "https://www.threads.net/", "Threads 首頁推薦動態", scroll_rounds=5, max_links=8

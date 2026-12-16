@@ -15,13 +15,23 @@ if sys.platform == "win32":
 
 import asyncio
 import datetime
+try:
+    from dotenv import load_dotenv
+    load_dotenv(".env", override=True)
+except Exception:
+    pass
+
 import account_manager
 import ai_engine
+import change_monitor
+import hq_inbox
+import proxy_browser
+import session_login_manager
 import threads_commenter
 import threads_learner
 import threads_metrics_scraper
 
-app = FastAPI(title="Threads 矩陣多帳號自動發布主控台")
+app = FastAPI(title="全自動社群商務與流量總部 (HQ)")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 @app.on_event("startup")
@@ -471,9 +481,579 @@ async def save_rules_api(request: Request):
     rule_engine.save_rules(data)
     return JSONResponse({"status": "success", "message": "規則庫已成功儲存！"})
 
+
+@app.get("/api/hq/overview")
+async def get_hq_overview_api():
+    """總部網站：回傳靜態 Proxy 狀態、登入進度與各平台連線摘要"""
+    raw_proxy = proxy_browser.get_proxy_url("default")
+    masked_proxy = raw_proxy
+    if "@" in raw_proxy and "://" in raw_proxy:
+        scheme, rest = raw_proxy.split("://", 1)
+        creds, host = rest.split("@", 1)
+        user = creds.split(":")[0]
+        masked_proxy = f"{scheme}://{user}:***@{host}"
+
+    return JSONResponse({
+        "proxy_configured": bool(raw_proxy),
+        "proxy_masked": masked_proxy,
+        "proxy_raw": raw_proxy,
+        "login_status": session_login_manager.get_login_status(),
+        "watchlist_count": len(change_monitor.load_watchlist()),
+        "inbox_items_count": len(hq_inbox.collect_unified_inbox(limit_per_source=15)),
+    })
+
+
+@app.post("/api/hq/proxy-test")
+async def test_and_save_proxy_api(request: Request):
+    """驗證指定靜態代理 IP 並寫入 .env 與雲端 Secret（若有變動）"""
+    data = await request.json()
+    proxy_url = (data.get("proxy_url") or "").strip() or proxy_browser.get_proxy_url("default")
+    res = await asyncio.to_thread(proxy_browser.verify_proxy_egress_ip, proxy_url, "default")
+    if res.get("ok") and data.get("save", False) and proxy_url:
+        for k in ("PROXY_URL", "FB_PROXY_URL", "THREADS_PROXY_URL"):
+            session_login_manager._update_env_var(k, proxy_url)
+            session_login_manager._sync_github_secret(k, proxy_url)
+        res["saved"] = True
+    return JSONResponse(res)
+
+
+@app.post("/api/hq/login-start")
+async def start_hq_login_api(request: Request):
+    """透過台灣固定靜態 IP 開啟 Patchright 登入視窗並啟動自動抓 Cookie 監聽"""
+    data = await request.json()
+    platform = (data.get("platform") or "threads").strip().lower()
+    acc_id = (data.get("acc_id") or "").strip()
+    proxy_url = (data.get("proxy_url") or "").strip()
+    custom_handle = (data.get("custom_handle") or "").strip()
+    res = await session_login_manager.start_static_ip_login_session(
+        platform=platform, acc_id=acc_id, proxy_url=proxy_url, custom_handle=custom_handle
+    )
+    status_code = 200 if res.get("ok") else 400
+    return JSONResponse(res, status_code=status_code)
+
+
+@app.get("/api/hq/login-status")
+async def get_hq_login_status_api():
+    return JSONResponse(session_login_manager.get_login_status())
+
+
+@app.get("/api/hq/login-base64")
+async def get_hq_login_base64_api():
+    b64 = session_login_manager._CURRENT_SESSION_STATE.get("base64_value", "")
+    plat = session_login_manager._CURRENT_SESSION_STATE.get("platform", "")
+    secret_name = session_login_manager.ENV_SECRET_MAP.get(plat, "SESSION_DATA")
+    return JSONResponse({"secret_name": secret_name, "base64": b64})
+
+
+@app.post("/api/hq/login-capture-now")
+async def force_hq_login_capture_api():
+    return JSONResponse(session_login_manager.trigger_force_capture())
+
+
+@app.post("/api/hq/login-cancel")
+async def cancel_hq_login_api():
+    return JSONResponse(session_login_manager.cancel_login_session())
+
+
+@app.get("/api/hq/inbox")
+async def get_hq_inbox_api(platform: str = "all"):
+    items = hq_inbox.collect_unified_inbox(limit_per_source=30)
+    if platform and platform != "all":
+        if platform == "handoff":
+            items = [i for i in items if i.get("needs_handoff")]
+        else:
+            items = [i for i in items if i.get("platform_key") == platform]
+    return JSONResponse({"items": items, "total": len(items)})
+
+
+@app.get("/api/hq/watchlist")
+async def get_hq_watchlist_api():
+    return JSONResponse({
+        "watchlist": change_monitor.load_watchlist(),
+        "state": change_monitor.load_monitor_state(),
+    })
+
+
+@app.post("/api/hq/watchlist/save")
+async def save_hq_watchlist_api(request: Request):
+    data = await request.json()
+    items = data.get("watchlist")
+    if isinstance(items, list):
+        change_monitor.save_watchlist(items)
+        return JSONResponse({"status": "success", "watchlist": items})
+    return JSONResponse({"status": "error", "message": "格式錯誤"}, status_code=400)
+
+
+@app.post("/api/hq/watchlist/check-now")
+async def trigger_hq_watchlist_check_api():
+    res = await asyncio.to_thread(change_monitor.run_change_monitor_check, True)
+    return JSONResponse(res)
+
+
+HQ_PANELS_HTML = """
+            <!-- HQ 四大功能總部導航標籤列 -->
+            <div class="flex flex-wrap items-center gap-2 border-b border-gray-800 pb-3">
+                <button id="hq-tab-accounts" onclick="switchHqTab('accounts')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition">
+                    🏢 帳號矩陣工作台
+                </button>
+                <button id="hq-tab-login" onclick="switchHqTab('login')" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-gray-800 text-cyan-300 border border-cyan-800/60 transition flex items-center gap-1.5">
+                    <span>🔐 固定 IP 登入 &amp; 自動抓 Cookie 中心</span>
+                </button>
+                <button id="hq-tab-inbox" onclick="switchHqTab('inbox')" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-gray-800 text-amber-300 border border-amber-800/60 transition flex items-center gap-1.5">
+                    <span>💬 統一客服收件匣 (Chatwoot 精華)</span>
+                    <span id="badge-hq-handoff" class="bg-amber-600/40 text-[10px] px-1.5 py-0.5 rounded-full font-mono">0</span>
+                </button>
+                <button id="hq-tab-watch" onclick="switchHqTab('watch')" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-gray-800 text-emerald-300 border border-emerald-800/60 transition flex items-center gap-1.5">
+                    <span>📡 官網與競品變動監控 (Changedetection 精華)</span>
+                </button>
+            </div>
+"""
+
+HQ_LOGIN_INBOX_WATCH_HTML = """
+            <!-- =================== HQ Panel 2: 固定 IP 安全登入與自動抓 Cookie 中心 =================== -->
+            <div id="hq-panel-login" class="hidden space-y-5">
+                <div class="bg-gray-900/90 border border-cyan-800/60 rounded-2xl p-5 space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-800 pb-4">
+                        <div>
+                            <h2 class="text-base font-bold text-cyan-300 flex items-center gap-2">
+                                <span>🌐 台灣靜態住宅／ISP 固定 IP 設定與測試</span>
+                            </h2>
+                            <p class="text-xs text-gray-400 mt-1">
+                                所有瀏覽器登入與後續 Threads / FB 雲端自動發文、海巡均強制走此組固定 IP，杜絕跨國跳 IP 觸發帳號鎖定。
+                            </p>
+                        </div>
+                        <span id="hq-proxy-badge" class="text-xs px-3 py-1.5 rounded-full bg-gray-950 border border-gray-700 font-mono text-gray-300">讀取中...</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+                        <div class="md:col-span-3">
+                            <label class="block text-xs text-gray-300 mb-1">固定靜態 Proxy URL（格式：<code class="text-cyan-400">http://帳號:密碼@IP:Port</code>）</label>
+                            <input id="hq-proxy-input" type="text" placeholder="http://user:pass@156.0.95.149:50100" class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3.5 py-2.5 text-xs font-mono text-gray-100 focus:border-cyan-500 focus:outline-none">
+                        </div>
+                        <button onclick="testAndSaveProxy()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-lg shadow-cyan-900/30">
+                            🧪 驗證 IP 並儲存套用
+                        </button>
+                    </div>
+                    <div id="hq-proxy-result" class="hidden text-xs bg-gray-950 border border-gray-800 rounded-xl p-3 font-mono"></div>
+                </div>
+
+                <!-- 平台選擇登入卡片 -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Threads 登入卡 -->
+                    <div class="bg-gray-900/80 border border-gray-800 hover:border-purple-600/60 rounded-2xl p-5 space-y-3 transition">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2.5">
+                                <span class="text-2xl">🧵</span>
+                                <div>
+                                    <h3 class="text-sm font-bold text-white">Threads 帳號登入 &amp; 綁定</h3>
+                                    <p class="text-[11px] text-gray-400">支援更換全新 Threads 帳號，自動寫入 acc_primary 並啟用排程</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <input id="login-handle-threads" type="text" placeholder="選填新帳號代號 (如 @new_aov)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-purple-500 focus:outline-none">
+                            <select id="login-acc-threads" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-200">
+                                <option value="acc_primary">綁定至 acc_primary (Threads 主號)</option>
+                            </select>
+                        </div>
+                        <button onclick="startStaticLogin('threads')" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                            🚀 走固定 IP 開啟 Threads 登入（自動抓 Cookie）
+                        </button>
+                    </div>
+
+                    <!-- Facebook 登入卡 -->
+                    <div class="bg-gray-900/80 border border-gray-800 hover:border-blue-600/60 rounded-2xl p-5 space-y-3 transition">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">📘</span>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Facebook 帳號登入 &amp; 綁定</h3>
+                                <p class="text-[11px] text-gray-400">綁定 fightforss003@gmail.com 至三大買賣社團矩陣 (acc_fb_groups)</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <input id="login-handle-facebook" type="text" placeholder="備註帳號 (例: fightforss003)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-blue-500 focus:outline-none">
+                            <select id="login-acc-facebook" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-200">
+                                <option value="acc_fb_groups">綁定至 acc_fb_groups (FB 社團矩陣)</option>
+                            </select>
+                        </div>
+                        <button onclick="startStaticLogin('facebook')" class="w-full bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                            🚀 走固定 IP 開啟 Facebook 登入（自動抓 Cookie）
+                        </button>
+                    </div>
+
+                    <!-- Instagram 登入卡 -->
+                    <div class="bg-gray-900/80 border border-gray-800 hover:border-pink-600/60 rounded-2xl p-5 space-y-3 transition">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">📸</span>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">Instagram 帳號登入 &amp; Cookie 備份</h3>
+                                <p class="text-[11px] text-gray-400">IG 發文／留言／私訊目前走官方 Graph API，亦可同時登入備存 Cookie</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <input id="login-handle-instagram" type="text" placeholder="IG 帳號 (例: @nightlight_gameshop)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-pink-500 focus:outline-none">
+                            <select id="login-acc-instagram" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-200">
+                                <option value="acc_ig_store">綁定至 acc_ig_store (IG 商業賣場)</option>
+                            </select>
+                        </div>
+                        <button onclick="startStaticLogin('instagram')" class="w-full bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                            🚀 走固定 IP 開啟 IG 登入（自動抓 Cookie）
+                        </button>
+                    </div>
+
+                    <!-- X 登入卡 -->
+                    <div class="bg-gray-900/80 border border-gray-800 hover:border-gray-500/60 rounded-2xl p-5 space-y-3 transition">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-2xl">𝕏</span>
+                            <div>
+                                <h3 class="text-sm font-bold text-white">X (Twitter) 情報爬蟲帳號刷新</h3>
+                                <p class="text-[11px] text-gray-400">刷新 X Cookie 以穩定抓取 @aovmodeling 最新拆包圖文與影片</p>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                            <input id="login-handle-x" type="text" placeholder="備註 X 帳號 (選填)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-gray-500 focus:outline-none">
+                            <select id="login-acc-x" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-200">
+                                <option value="">全域情報採集憑證 (X_SESSION_DATA)</option>
+                            </select>
+                        </div>
+                        <button onclick="startStaticLogin('x')" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
+                            🚀 走固定 IP 開啟 X 登入（自動抓 Cookie）
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 即時 Cookie 抓取進度監控區 -->
+                <div class="bg-gray-900/90 border border-gray-700 rounded-2xl p-5 space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-bold text-white">📡 即時登入與 Cookie 自動擷取狀態</span>
+                            <span id="hq-login-phase" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300">IDLE</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="forceCaptureLogin()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">⏹ 手動立即擷取</button>
+                            <button onclick="cancelStaticLogin()" class="bg-gray-800 hover:bg-red-900/60 text-gray-300 px-3 py-1.5 rounded-lg text-xs transition">❌ 取消關閉</button>
+                        </div>
+                    </div>
+                    <p id="hq-login-message" class="text-xs text-cyan-200 bg-gray-950 border border-gray-800 rounded-xl p-3">尚未啟動安全登入視窗。點擊上方任一平台即可彈出台灣固定 IP 瀏覽器。</p>
+                    <div id="hq-login-meta" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px] font-mono text-gray-400">
+                        <div class="bg-gray-950/70 border border-gray-800 rounded-lg p-2.5">出口 IP：<span id="hq-login-ip" class="text-gray-200">--</span></div>
+                        <div class="bg-gray-950/70 border border-gray-800 rounded-lg p-2.5">偵測帳號：<span id="hq-login-account" class="text-emerald-300">--</span></div>
+                        <div class="bg-gray-950/70 border border-gray-800 rounded-lg p-2.5">雲端同步：<span id="hq-login-gh" class="text-purple-300">--</span></div>
+                    </div>
+                    <div id="hq-login-b64-bar" class="hidden flex items-center justify-between bg-emerald-950/30 border border-emerald-800/60 rounded-xl p-3 text-xs">
+                        <span id="hq-login-saved-files" class="text-emerald-300 font-mono truncate"></span>
+                        <button onclick="copyLatestSessionBase64()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-bold shrink-0">📋 複製 Base64 備份</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- =================== HQ Panel 3: 統一客服收件匣 (Chatwoot 精華) =================== -->
+            <div id="hq-panel-inbox" class="hidden space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-gray-900/80 border border-gray-800 p-4 rounded-2xl">
+                    <div>
+                        <h2 class="text-base font-bold text-white">💬 三平台統一客服與對話收件匣</h2>
+                        <p class="text-xs text-gray-400 mt-0.5">整合 IG 留言/私訊、FB 社團留言/私訊、Threads 多輪聊群紀錄；偵測議價即刻發送 Discord 轉人工警報。</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <button onclick="loadHqInbox('all')" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-white">全部</button>
+                        <button onclick="loadHqInbox('handoff')" class="px-3 py-1.5 rounded-lg bg-amber-900/60 hover:bg-amber-800/80 text-amber-200 border border-amber-700/60">🛎️ 議價待接手</button>
+                        <button onclick="loadHqInbox('ig')" class="px-3 py-1.5 rounded-lg bg-pink-950/60 hover:bg-pink-900/70 text-pink-200">📸 IG</button>
+                        <button onclick="loadHqInbox('fb')" class="px-3 py-1.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/70 text-blue-200">📘 FB</button>
+                        <button onclick="loadHqInbox('threads')" class="px-3 py-1.5 rounded-lg bg-purple-950/60 hover:bg-purple-900/70 text-purple-200">🧵 Threads</button>
+                    </div>
+                </div>
+                <div id="hq-inbox-list" class="space-y-2.5 text-xs">
+                    <div class="text-center py-8 text-gray-500">載入統一收件匣中...</div>
+                </div>
+            </div>
+
+            <!-- =================== HQ Panel 4: 官網與競品變動監控 (Changedetection 精華) =================== -->
+            <div id="hq-panel-watch" class="hidden space-y-4">
+                <div class="bg-gray-900/90 border border-emerald-800/50 rounded-2xl p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-base font-bold text-emerald-300">📡 24H 官網公告與情報頁變動監控 (Scrapling + AI Diff)</h2>
+                            <p class="text-xs text-gray-400 mt-0.5">比對頁面文字變化，偵測到更新即用 AI 摘要並通知 Discord ＆ 納入 Threads 高優先素材。</p>
+                        </div>
+                        <button onclick="triggerWatchCheck()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
+                            ⚡ 立即掃描全站變化
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                        <input id="watch-new-name" type="text" placeholder="監控名稱 (例: 傳說改版情報網)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-emerald-500 focus:outline-none">
+                        <input id="watch-new-url" type="url" placeholder="https://..." class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-emerald-500 focus:outline-none">
+                        <button onclick="addWatchTarget()" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-bold py-2 rounded-lg">➕ 新增監控網址</button>
+                    </div>
+                </div>
+
+                <div id="hq-watch-list" class="space-y-3 text-xs">
+                    <div class="text-center py-8 text-gray-500">載入監控清冊中...</div>
+                </div>
+            </div>
+"""
+
+HQ_SCRIPT_JS = """
+            let hqWatchlistCache = [];
+            let loginPollHandle = null;
+
+            function switchHqTab(tab) {
+                const panels = {
+                    accounts: document.getElementById('hq-panel-accounts'),
+                    login: document.getElementById('hq-panel-login'),
+                    inbox: document.getElementById('hq-panel-inbox'),
+                    watch: document.getElementById('hq-panel-watch')
+                };
+                const btns = {
+                    accounts: document.getElementById('hq-tab-accounts'),
+                    login: document.getElementById('hq-tab-login'),
+                    inbox: document.getElementById('hq-tab-inbox'),
+                    watch: document.getElementById('hq-tab-watch')
+                };
+                Object.keys(panels).forEach(k => {
+                    if (panels[k]) panels[k].classList.toggle('hidden', k !== tab);
+                    if (btns[k]) {
+                        if (k === tab) {
+                            btns[k].className = 'px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition flex items-center gap-1.5';
+                        } else {
+                            btns[k].className = 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-gray-800 text-gray-300 border border-gray-700 transition flex items-center gap-1.5';
+                        }
+                    }
+                });
+                if (tab === 'login') loadHqOverview();
+                if (tab === 'inbox') loadHqInbox('all');
+                if (tab === 'watch') loadHqWatchlist();
+            }
+
+            async function loadHqOverview() {
+                try {
+                    const res = await fetch('/api/hq/overview');
+                    const d = await res.json();
+                    const inp = document.getElementById('hq-proxy-input');
+                    if (inp && !inp.value && d.proxy_raw) inp.value = d.proxy_raw;
+                    const badge = document.getElementById('hq-proxy-badge');
+                    if (badge) {
+                        badge.textContent = d.proxy_configured ? ('已綁定: ' + d.proxy_masked) : '⚠️ 尚未設定靜態 IP';
+                    }
+                    if (d.login_status) renderLoginStatus(d.login_status);
+                } catch (e) { console.error('HQ overview error:', e); }
+            }
+
+            async function testAndSaveProxy() {
+                const inp = document.getElementById('hq-proxy-input');
+                const box = document.getElementById('hq-proxy-result');
+                box.classList.remove('hidden');
+                box.textContent = '⏳ 正在透過該組靜態 IP 連線測速與驗證地理位置...';
+                try {
+                    const res = await fetch('/api/hq/proxy-test', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ proxy_url: inp.value.trim(), save: true })
+                    });
+                    const d = await res.json();
+                    if (d.ok) {
+                        box.innerHTML = `<span class="text-emerald-400">✅ 驗證成功並已儲存套用！</span> 出口 IP: <b>${escapeHtml(d.query || '')}</b> ｜ 地區: ${escapeHtml((d.country || '') + ' ' + (d.city || ''))} ｜ ISP: ${escapeHtml(d.isp || '')}`;
+                        loadHqOverview();
+                    } else {
+                        box.innerHTML = `<span class="text-rose-400">❌ 代理驗證失敗：</span> ${escapeHtml(d.error || '未知錯誤')}`;
+                    }
+                } catch (e) {
+                    box.innerHTML = `<span class="text-rose-400">❌ 連線錯誤：</span> ${escapeHtml(String(e))}`;
+                }
+            }
+
+            async function startStaticLogin(platform) {
+                const proxyUrl = (document.getElementById('hq-proxy-input')?.value || '').trim();
+                const accId = document.getElementById('login-acc-' + platform)?.value || '';
+                const customHandle = (document.getElementById('login-handle-' + platform)?.value || '').trim();
+                try {
+                    const res = await fetch('/api/hq/login-start', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ platform, acc_id: accId, proxy_url: proxyUrl, custom_handle: customHandle })
+                    });
+                    const d = await res.json();
+                    if (!res.ok) {
+                        alert(d.error || '啟動登入視窗失敗');
+                        return;
+                    }
+                    if (loginPollHandle) clearInterval(loginPollHandle);
+                    pollLoginStatus();
+                    loginPollHandle = setInterval(pollLoginStatus, 1500);
+                } catch (e) {
+                    alert('啟動請求失敗: ' + e);
+                }
+            }
+
+            async function pollLoginStatus() {
+                try {
+                    const res = await fetch('/api/hq/login-status');
+                    const d = await res.json();
+                    renderLoginStatus(d);
+                    if (!d.active && loginPollHandle && d.phase !== 'LAUNCHING' && d.phase !== 'WAITING_LOGIN') {
+                        clearInterval(loginPollHandle);
+                        loginPollHandle = null;
+                        fetchDashboardData();
+                    }
+                } catch (e) { console.error(e); }
+            }
+
+            function renderLoginStatus(d) {
+                const phaseEl = document.getElementById('hq-login-phase');
+                const msgEl = document.getElementById('hq-login-message');
+                const ipEl = document.getElementById('hq-login-ip');
+                const accEl = document.getElementById('hq-login-account');
+                const ghEl = document.getElementById('hq-login-gh');
+                const b64Bar = document.getElementById('hq-login-b64-bar');
+                const savedEl = document.getElementById('hq-login-saved-files');
+                if (!phaseEl) return;
+
+                phaseEl.textContent = d.phase || 'IDLE';
+                msgEl.textContent = d.message || '';
+                ipEl.textContent = d.exit_ip ? `${d.exit_ip} (${d.exit_location || ''})` : '--';
+                accEl.textContent = d.detected_account || '--';
+                ghEl.textContent = d.captured ? (d.gh_synced ? '✅ 已自動推上 GitHub Secrets' : ('⚠️ 本地已存 (' + (d.gh_note || '') + ')')) : '--';
+
+                if (d.captured && d.has_base64) {
+                    b64Bar.classList.remove('hidden');
+                    savedEl.textContent = '已寫入檔案: ' + (d.saved_files || []).join(', ');
+                } else {
+                    b64Bar.classList.add('hidden');
+                }
+            }
+
+            async function forceCaptureLogin() {
+                const res = await fetch('/api/hq/login-capture-now', { method: 'POST' });
+                const d = await res.json();
+                alert(d.message || '已送出');
+            }
+
+            async function cancelStaticLogin() {
+                const res = await fetch('/api/hq/login-cancel', { method: 'POST' });
+                const d = await res.json();
+                pollLoginStatus();
+            }
+
+            async function copyLatestSessionBase64() {
+                const res = await fetch('/api/hq/login-base64');
+                const d = await res.json();
+                if (!d.base64) return alert('尚未擷取到 Base64 Cookie');
+                await navigator.clipboard.writeText(d.base64);
+                alert(`已複製 ${d.secret_name} 的 Base64！貼到 GitHub Secrets 即可覆蓋雲端。`);
+            }
+
+            async function loadHqInbox(platform = 'all') {
+                const box = document.getElementById('hq-inbox-list');
+                if (!box) return;
+                try {
+                    const res = await fetch('/api/hq/inbox?platform=' + encodeURIComponent(platform));
+                    const d = await res.json();
+                    const items = d.items || [];
+                    const handoffCnt = items.filter(i => i.needs_handoff).length;
+                    const badge = document.getElementById('badge-hq-handoff');
+                    if (badge && platform === 'all') badge.textContent = String(handoffCnt);
+
+                    if (items.length === 0) {
+                        box.innerHTML = '<div class="text-center py-8 text-gray-500">目前此分類尚無對話或留言互動紀錄。</div>';
+                        return;
+                    }
+                    box.innerHTML = items.map(it => `
+                        <div class="bg-gray-900/80 border ${it.needs_handoff ? 'border-amber-600/80' : 'border-gray-800'} rounded-xl p-3.5 space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-0.5 rounded bg-gray-800 text-gray-200 font-semibold">${escapeHtml(it.platform)}</span>
+                                    <span class="font-bold text-white">${escapeHtml(it.customer)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${it.needs_handoff ? 'bg-amber-600 text-white' : 'bg-emerald-950 text-emerald-300 border border-emerald-800'}">${escapeHtml(it.tag)}</span>
+                                </div>
+                                <span class="text-[11px] font-mono text-gray-500">${escapeHtml(it.timestamp || '')}</span>
+                            </div>
+                            <div class="bg-gray-950/70 border border-gray-800/80 rounded-lg p-2.5 text-gray-200">
+                                <span class="text-gray-400">對方：</span>${escapeHtml(it.customer_text || '')}
+                            </div>
+                            <div class="bg-indigo-950/30 border border-indigo-900/50 rounded-lg p-2.5 text-indigo-200">
+                                <span class="text-indigo-400">AI 回覆：</span>${escapeHtml(it.bot_reply || '（尚無回覆）')}
+                            </div>
+                        </div>
+                    `).join('');
+                } catch (e) {
+                    box.innerHTML = '<div class="text-rose-400 p-4">載入收件匣失敗</div>';
+                }
+            }
+
+            async function loadHqWatchlist() {
+                const box = document.getElementById('hq-watch-list');
+                if (!box) return;
+                try {
+                    const res = await fetch('/api/hq/watchlist');
+                    const d = await res.json();
+                    hqWatchlistCache = d.watchlist || [];
+                    const state = d.state || {};
+                    if (hqWatchlistCache.length === 0) {
+                        box.innerHTML = '<div class="text-center py-8 text-gray-500">尚未新增任何監控網址。</div>';
+                        return;
+                    }
+                    box.innerHTML = hqWatchlistCache.map((w, idx) => {
+                        const st = state[w.id] || {};
+                        return `
+                            <div class="bg-gray-900/80 border border-gray-800 rounded-xl p-4 space-y-2">
+                                <div class="flex flex-wrap items-center justify-between gap-2">
+                                    <div>
+                                        <span class="font-bold text-white">${escapeHtml(w.name)}</span>
+                                        <a href="${escapeHtml(w.url)}" target="_blank" class="ml-2 text-cyan-400 hover:underline font-mono text-[11px]">${escapeHtml(w.url)}</a>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2 py-0.5 rounded bg-gray-800 text-[10px] font-mono text-emerald-300">${escapeHtml(st.last_status || 'PENDING')}</span>
+                                        <button onclick="removeWatchTarget(${idx})" class="text-rose-400 hover:text-rose-300 text-[11px]">🗑 移除</button>
+                                    </div>
+                                </div>
+                                <p class="text-gray-300 bg-gray-950/70 border border-gray-800 rounded-lg p-2.5">${escapeHtml(st.last_summary || '尚未掃描，可點擊右上方「立即掃描全站變化」。')}</p>
+                                <div class="text-[11px] font-mono text-gray-500">最近檢查：${escapeHtml(st.last_checked || '--')} ｜ 引擎：${escapeHtml(st.engine || '--')}</div>
+                            </div>
+                        `;
+                    }).join('');
+                } catch (e) { console.error(e); }
+            }
+
+            async function addWatchTarget() {
+                const name = document.getElementById('watch-new-name').value.trim();
+                const url = document.getElementById('watch-new-url').value.trim();
+                if (!name || !url) return alert('請填寫監控名稱與網址');
+                hqWatchlistCache.push({ id: 'watch_' + Date.now(), name, url, enabled: true });
+                await fetch('/api/hq/watchlist/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ watchlist: hqWatchlistCache })
+                });
+                document.getElementById('watch-new-name').value = '';
+                document.getElementById('watch-new-url').value = '';
+                loadHqWatchlist();
+            }
+
+            async function removeWatchTarget(idx) {
+                hqWatchlistCache.splice(idx, 1);
+                await fetch('/api/hq/watchlist/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ watchlist: hqWatchlistCache })
+                });
+                loadHqWatchlist();
+            }
+
+            async function triggerWatchCheck() {
+                const box = document.getElementById('hq-watch-list');
+                box.innerHTML = '<div class="text-center py-8 text-emerald-300">⏳ 正在透過 Scrapling 掃描全站並比對變化...</div>';
+                await fetch('/api/hq/watchlist/check-now', { method: 'POST' });
+                loadHqWatchlist();
+            }
+"""
+
+
 @app.get("/", response_class=HTMLResponse)
 async def serve_dashboard():
     regions_json = json.dumps(REGIONS, ensure_ascii=False)
+    hq_panels_html = HQ_PANELS_HTML
+    hq_login_inbox_watch_html = HQ_LOGIN_INBOX_WATCH_HTML
+    hq_script_js = HQ_SCRIPT_JS
     
     html_content = f"""
     <!DOCTYPE html>
@@ -501,10 +1081,10 @@ async def serve_dashboard():
             <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-gray-800 pb-5 gap-4">
                 <div>
                     <h1 class="text-2xl font-bold text-white flex items-center gap-2">
-                        🚀 Threads & Facebook 跨平台矩陣搬運主控台
+                        🏛️ 全自動社群商務與流量總部 (HQ)
                     </h1>
                     <p class="text-xs text-gray-400 mt-1">
-                        依據 LIGHTHOUSE 燈塔規範運作 ‧ 自主發現熱門內容 ‧ 透明規則篩選與例外回報 ‧ 完整在地化發布
+                        IG 官方賣場 ‧ Threads 台灣靜態 IP 自動運作 ‧ FB 三社團固定 IP 矩陣 ‧ 統一客服 &amp; 變動監控
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2.5">
@@ -556,13 +1136,15 @@ async def serve_dashboard():
                 </div>
             </div>
 
-            <!-- 帳號工作台卡片列表 (Accounts Grid) -->
-            <div class="space-y-4">
+            {hq_panels_html}
+
+            <!-- =================== HQ Panel 1: 帳號工作台卡片列表 (Accounts Grid) =================== -->
+            <div id="hq-panel-accounts" class="space-y-4">
                 <div class="flex items-center justify-between">
                     <h2 class="text-base font-bold text-gray-200 flex items-center gap-2">
                         <span>🏢 帳號工作台列表</span>
                     </h2>
-                    <span class="text-xs text-gray-400">每 2 秒自動更新即時發布進度</span>
+                    <span class="text-xs text-gray-400">每 2.5 秒自動更新即時發布進度</span>
                 </div>
 
                 <div id="accounts-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -570,6 +1152,8 @@ async def serve_dashboard():
                     <div class="col-span-full text-center py-12 text-gray-500">正在載入帳號工作台...</div>
                 </div>
             </div>
+
+            {hq_login_inbox_watch_html}
 
         </div>
 
@@ -2314,8 +2898,11 @@ async def serve_dashboard():
                 `).join('');
             }}
 
+            {hq_script_js}
+
             // 啟動與自動輪詢 (每 2.5 秒)
             fetchDashboardData();
+            loadHqOverview();
             setInterval(fetchDashboardData, 2500);
         </script>
     </body>

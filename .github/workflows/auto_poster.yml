@@ -52,9 +52,12 @@ jobs:
           AI_BASE_URL: ${{ secrets.AI_BASE_URL }}
           AI_MODEL: ${{ secrets.AI_MODEL }}
           THREADS_SESSION_DATA: ${{ secrets.THREADS_SESSION_DATA }}
+          THREADS_PROXY_URL: ${{ secrets.THREADS_PROXY_URL }}
           X_SESSION_DATA: ${{ secrets.X_SESSION_DATA }}
           FACEBOOK_SESSION_DATA: ${{ secrets.FACEBOOK_SESSION_DATA }}
           FB_PROXY_URL: ${{ secrets.FB_PROXY_URL }}
+          PROXY_URL: ${{ secrets.PROXY_URL }}
+          IG_SESSION_DATA: ${{ secrets.IG_SESSION_DATA }}
           IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
           IG_USER_ID: ${{ secrets.IG_USER_ID }}
           FB_PAGE_ACCESS_TOKEN: ${{ secrets.FB_PAGE_ACCESS_TOKEN }}
