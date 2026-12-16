@@ -591,204 +591,241 @@ async def trigger_hq_watchlist_check_api():
 
 
 HQ_PANELS_HTML = """
-            <!-- HQ 四大功能總部導航標籤列 -->
-            <div class="flex flex-wrap items-center gap-2 border-b border-gray-800 pb-3">
-                <button id="hq-tab-accounts" onclick="switchHqTab('accounts')" class="px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition">
-                    🏢 帳號矩陣工作台
-                </button>
-                <button id="hq-tab-login" onclick="switchHqTab('login')" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-gray-800 text-cyan-300 border border-cyan-800/60 transition flex items-center gap-1.5">
-                    <span>🔐 固定 IP 登入 &amp; 自動抓 Cookie 中心</span>
-                </button>
-                <button id="hq-tab-inbox" onclick="switchHqTab('inbox')" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-gray-800 text-amber-300 border border-amber-800/60 transition flex items-center gap-1.5">
-                    <span>💬 統一客服收件匣 (Chatwoot 精華)</span>
-                    <span id="badge-hq-handoff" class="bg-amber-600/40 text-[10px] px-1.5 py-0.5 rounded-full font-mono">0</span>
-                </button>
-                <button id="hq-tab-watch" onclick="switchHqTab('watch')" class="px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-gray-800 text-emerald-300 border border-emerald-800/60 transition flex items-center gap-1.5">
-                    <span>📡 官網與競品變動監控 (Changedetection 精華)</span>
-                </button>
+            <!-- Mobile Header (collapses below lg, matching recent.design < 1024px) -->
+            <div class="lg:hidden flex items-center justify-between border-b border-black/[0.08] pb-3.5 mb-4">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-7 h-7 rounded-[7px] bg-[#0b0b0b] text-white flex items-center justify-center font-bold text-xs tracking-tight">H</div>
+                    <span class="text-[15px] font-semibold tracking-tight text-[#0b0b0b]">HQ Studio</span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="switchHqTab('login')" class="rd-pill-white h-7 px-3 text-[12px] font-medium">IP 登入</button>
+                    <button id="btn-trigger-all-mobile" onclick="triggerAllAccounts()" class="rd-pill-dark h-7 px-3 text-[12px] font-medium">一鍵點火</button>
+                </div>
+            </div>
+
+            <!-- Sticky Editorial Header & Pill Filter Bar -->
+            <div class="sticky top-0 z-20 bg-white/95 backdrop-blur-md pt-1 pb-4 border-b border-black/[0.07] space-y-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-baseline gap-2.5">
+                        <h1 class="text-[18px] font-semibold tracking-tight text-[#0b0b0b]">社群商務與流量總部</h1>
+                        <span class="text-[13px] text-black/50">IG 官方賣場 · Threads 靜態 IP 運作 · FB 三社團矩陣</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="openAddAccountModal()" class="rd-pill-white h-7 px-3 text-[12px] font-medium flex items-center gap-1" title="新增社群帳號工作台">
+                            <span>+ 新增工作台</span>
+                        </button>
+                        <button id="btn-trigger-all" onclick="triggerAllAccounts()" class="rd-pill-dark h-7 px-3.5 text-[12px] font-medium flex items-center gap-1">
+                            <span>⚡ 一鍵點火</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Minimal 4-Tab Pill Filter Bar -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="hq-tab-accounts" onclick="switchHqTab('accounts')" class="rd-pill-dark h-7 px-3 text-[13px] font-medium">
+                            帳號矩陣
+                        </button>
+                        <button id="hq-tab-login" onclick="switchHqTab('login')" class="rd-pill-soft h-7 px-3 text-[13px] font-medium">
+                            固定 IP 登入 &amp; Cookie
+                        </button>
+                        <button id="hq-tab-inbox" onclick="switchHqTab('inbox')" class="rd-pill-soft h-7 px-3 text-[13px] font-medium flex items-center gap-1.5">
+                            <span>統一客服收件匣</span>
+                            <span id="badge-hq-handoff" class="text-[11px] font-mono px-1.5 rounded-full bg-black/[0.07] text-[#0b0b0b]">0</span>
+                        </button>
+                        <button id="hq-tab-watch" onclick="switchHqTab('watch')" class="rd-pill-soft h-7 px-3 text-[13px] font-medium">
+                            官網變動監控
+                        </button>
+                    </div>
+                    <span class="hidden sm:inline-flex items-center gap-1.5 text-[12px] text-black/45 font-mono">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                        <span>24/7 自動巡航 · 2.5s 同步</span>
+                    </span>
+                </div>
             </div>
 """
 
 HQ_LOGIN_INBOX_WATCH_HTML = """
             <!-- =================== HQ Panel 2: 固定 IP 安全登入與自動抓 Cookie 中心 =================== -->
             <div id="hq-panel-login" class="hidden space-y-5">
-                <div class="bg-gray-900/90 border border-cyan-800/60 rounded-2xl p-5 space-y-4">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-800 pb-4">
+                <div class="rd-card p-5 space-y-4">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-black/[0.06] pb-4">
                         <div>
-                            <h2 class="text-base font-bold text-cyan-300 flex items-center gap-2">
-                                <span>🌐 台灣靜態住宅／ISP 固定 IP 設定與測試</span>
+                            <h2 class="text-[15px] font-semibold tracking-tight text-[#0b0b0b]">
+                                台灣靜態住宅 / ISP 固定 IP 設定與測試
                             </h2>
-                            <p class="text-xs text-gray-400 mt-1">
+                            <p class="text-[12px] text-black/50 mt-1">
                                 所有瀏覽器登入與後續 Threads / FB 雲端自動發文、海巡均強制走此組固定 IP，杜絕跨國跳 IP 觸發帳號鎖定。
                             </p>
                         </div>
-                        <span id="hq-proxy-badge" class="text-xs px-3 py-1.5 rounded-full bg-gray-950 border border-gray-700 font-mono text-gray-300">讀取中...</span>
+                        <span id="hq-proxy-badge" class="text-[11px] px-3 py-1 rounded-full bg-black/[0.04] border border-black/[0.08] font-mono text-[#0b0b0b] shrink-0">讀取中...</span>
                     </div>
 
                     <div class="grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
                         <div class="md:col-span-3">
-                            <label class="block text-xs text-gray-300 mb-1">固定靜態 Proxy URL（格式：<code class="text-cyan-400">http://帳號:密碼@IP:Port</code>）</label>
-                            <input id="hq-proxy-input" type="text" placeholder="http://user:pass@156.0.95.149:50100" class="w-full bg-gray-950 border border-gray-700 rounded-xl px-3.5 py-2.5 text-xs font-mono text-gray-100 focus:border-cyan-500 focus:outline-none">
+                            <label class="block text-[11px] font-medium text-black/55 mb-1.5">固定靜態 Proxy URL（格式：<code class="text-[#0b0b0b] bg-black/[0.05] px-1.5 py-0.5 rounded">http://帳號:密碼@IP:Port</code>）</label>
+                            <input id="hq-proxy-input" type="text" placeholder="http://user:pass@156.0.95.149:50100" class="rd-input w-full px-3.5 py-2 text-[12px] font-mono">
                         </div>
-                        <button onclick="testAndSaveProxy()" class="bg-cyan-600 hover:bg-cyan-500 text-white font-bold px-4 py-2.5 rounded-xl text-xs transition shadow-lg shadow-cyan-900/30">
-                            🧪 驗證 IP 並儲存套用
+                        <button onclick="testAndSaveProxy()" class="rd-pill-dark h-9 px-4 text-[12px] font-medium whitespace-nowrap">
+                            驗證 IP 並儲存套用
                         </button>
                     </div>
-                    <div id="hq-proxy-result" class="hidden text-xs bg-gray-950 border border-gray-800 rounded-xl p-3 font-mono"></div>
+                    <div id="hq-proxy-result" class="hidden rd-widget text-[12px] p-3 font-mono text-[#0b0b0b]"></div>
                 </div>
 
                 <!-- 平台選擇登入卡片 -->
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- Threads 登入卡 -->
-                    <div class="bg-gray-900/80 border border-gray-800 hover:border-purple-600/60 rounded-2xl p-5 space-y-3 transition">
-                        <div class="flex items-center justify-between">
-                            <div class="flex items-center gap-2.5">
-                                <span class="text-2xl">🧵</span>
+                    <div class="rd-card p-5 space-y-3.5 hover:border-black/20 transition">
+                        <div class="flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <span class="w-8 h-8 rounded-[8px] bg-[#0b0b0b] text-white text-[12px] font-bold flex items-center justify-center shrink-0">TH</span>
                                 <div>
-                                    <h3 class="text-sm font-bold text-white">Threads 帳號登入 &amp; 綁定</h3>
-                                    <p class="text-[11px] text-gray-400">支援更換全新 Threads 帳號，自動寫入 acc_primary 並啟用排程</p>
+                                    <h3 class="text-[14px] font-semibold text-[#0b0b0b]">Threads 帳號登入 &amp; 綁定</h3>
+                                    <p class="text-[11px] text-black/50">更換全新 Threads 帳號，自動寫入 acc_primary 並啟用排程</p>
                                 </div>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                            <input id="login-handle-threads" type="text" placeholder="選填新帳號代號 (如 @new_aov)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-purple-500 focus:outline-none">
-                            <select id="login-acc-threads" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-200">
+                            <input id="login-handle-threads" type="text" placeholder="選填新帳號代號 (如 @new_aov)" class="rd-input px-3 py-2 text-[12px]">
+                            <select id="login-acc-threads" class="rd-input px-3 py-2 text-[12px]">
                                 <option value="acc_primary">綁定至 acc_primary (Threads 主號)</option>
                             </select>
                         </div>
-                        <button onclick="startStaticLogin('threads')" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-                            🚀 走固定 IP 開啟 Threads 登入（自動抓 Cookie）
+                        <button onclick="startStaticLogin('threads')" class="rd-pill-dark w-full h-9 text-[12px] font-medium">
+                            走固定 IP 開啟 Threads 登入（自動抓 Cookie）
                         </button>
                     </div>
 
                     <!-- Facebook 登入卡 -->
-                    <div class="bg-gray-900/80 border border-gray-800 hover:border-blue-600/60 rounded-2xl p-5 space-y-3 transition">
-                        <div class="flex items-center gap-2.5">
-                            <span class="text-2xl">📘</span>
+                    <div class="rd-card p-5 space-y-3.5 hover:border-black/20 transition">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-[8px] bg-blue-50 text-blue-700 border border-blue-200/70 text-[12px] font-bold flex items-center justify-center shrink-0">FB</span>
                             <div>
-                                <h3 class="text-sm font-bold text-white">Facebook 帳號登入 &amp; 綁定</h3>
-                                <p class="text-[11px] text-gray-400">綁定 fightforss003@gmail.com 至三大買賣社團矩陣 (acc_fb_groups)</p>
+                                <h3 class="text-[14px] font-semibold text-[#0b0b0b]">Facebook 帳號登入 &amp; 綁定</h3>
+                                <p class="text-[11px] text-black/50">綁定 fightforss003@gmail.com 至三大買賣社團矩陣 (acc_fb_groups)</p>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                            <input id="login-handle-facebook" type="text" placeholder="備註帳號 (例: fightforss003)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-blue-500 focus:outline-none">
-                            <select id="login-acc-facebook" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-200">
+                            <input id="login-handle-facebook" type="text" placeholder="備註帳號 (例: fightforss003)" class="rd-input px-3 py-2 text-[12px]">
+                            <select id="login-acc-facebook" class="rd-input px-3 py-2 text-[12px]">
                                 <option value="acc_fb_groups">綁定至 acc_fb_groups (FB 社團矩陣)</option>
                             </select>
                         </div>
-                        <button onclick="startStaticLogin('facebook')" class="w-full bg-gradient-to-r from-blue-600 to-sky-600 hover:from-blue-500 hover:to-sky-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-                            🚀 走固定 IP 開啟 Facebook 登入（自動抓 Cookie）
+                        <button onclick="startStaticLogin('facebook')" class="rd-pill-white w-full h-9 text-[12px] font-medium text-[#0b0b0b]">
+                            走固定 IP 開啟 Facebook 登入（自動抓 Cookie）
                         </button>
                     </div>
 
                     <!-- Instagram 登入卡 -->
-                    <div class="bg-gray-900/80 border border-gray-800 hover:border-pink-600/60 rounded-2xl p-5 space-y-3 transition">
-                        <div class="flex items-center gap-2.5">
-                            <span class="text-2xl">📸</span>
+                    <div class="rd-card p-5 space-y-3.5 hover:border-black/20 transition">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-[8px] bg-rose-50 text-rose-700 border border-rose-200/70 text-[12px] font-bold flex items-center justify-center shrink-0">IG</span>
                             <div>
-                                <h3 class="text-sm font-bold text-white">Instagram 帳號登入 &amp; Cookie 備份</h3>
-                                <p class="text-[11px] text-gray-400">IG 發文／留言／私訊目前走官方 Graph API，亦可同時登入備存 Cookie</p>
+                                <h3 class="text-[14px] font-semibold text-[#0b0b0b]">Instagram 帳號登入 &amp; Cookie 備份</h3>
+                                <p class="text-[11px] text-black/50">IG 發文／留言／私訊目前走官方 Graph API，亦可同時登入備存 Cookie</p>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                            <input id="login-handle-instagram" type="text" placeholder="IG 帳號 (例: @nightlight_gameshop)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-pink-500 focus:outline-none">
-                            <select id="login-acc-instagram" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-200">
+                            <input id="login-handle-instagram" type="text" placeholder="IG 帳號 (例: @nightlight_gameshop)" class="rd-input px-3 py-2 text-[12px]">
+                            <select id="login-acc-instagram" class="rd-input px-3 py-2 text-[12px]">
                                 <option value="acc_ig_store">綁定至 acc_ig_store (IG 商業賣場)</option>
                             </select>
                         </div>
-                        <button onclick="startStaticLogin('instagram')" class="w-full bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold py-2.5 rounded-xl text-xs transition">
-                            🚀 走固定 IP 開啟 IG 登入（自動抓 Cookie）
+                        <button onclick="startStaticLogin('instagram')" class="rd-pill-white w-full h-9 text-[12px] font-medium text-[#0b0b0b]">
+                            走固定 IP 開啟 IG 登入（自動抓 Cookie）
                         </button>
                     </div>
 
                     <!-- X 登入卡 -->
-                    <div class="bg-gray-900/80 border border-gray-800 hover:border-gray-500/60 rounded-2xl p-5 space-y-3 transition">
-                        <div class="flex items-center gap-2.5">
-                            <span class="text-2xl">𝕏</span>
+                    <div class="rd-card p-5 space-y-3.5 hover:border-black/20 transition">
+                        <div class="flex items-center gap-3">
+                            <span class="w-8 h-8 rounded-[8px] bg-black/[0.04] text-[#0b0b0b] border border-black/[0.08] text-[13px] font-bold flex items-center justify-center shrink-0">𝕏</span>
                             <div>
-                                <h3 class="text-sm font-bold text-white">X (Twitter) 情報爬蟲帳號刷新</h3>
-                                <p class="text-[11px] text-gray-400">刷新 X Cookie 以穩定抓取 @aovmodeling 最新拆包圖文與影片</p>
+                                <h3 class="text-[14px] font-semibold text-[#0b0b0b]">X (Twitter) 情報爬蟲帳號刷新</h3>
+                                <p class="text-[11px] text-black/50">刷新 X Cookie 以穩定抓取 @aovmodeling 最新拆包圖文與影片</p>
                             </div>
                         </div>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                            <input id="login-handle-x" type="text" placeholder="備註 X 帳號 (選填)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-gray-500 focus:outline-none">
-                            <select id="login-acc-x" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-200">
+                            <input id="login-handle-x" type="text" placeholder="備註 X 帳號 (選填)" class="rd-input px-3 py-2 text-[12px]">
+                            <select id="login-acc-x" class="rd-input px-3 py-2 text-[12px]">
                                 <option value="">全域情報採集憑證 (X_SESSION_DATA)</option>
                             </select>
                         </div>
-                        <button onclick="startStaticLogin('x')" class="w-full bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-bold py-2.5 rounded-xl text-xs transition">
-                            🚀 走固定 IP 開啟 X 登入（自動抓 Cookie）
+                        <button onclick="startStaticLogin('x')" class="rd-pill-white w-full h-9 text-[12px] font-medium text-[#0b0b0b]">
+                            走固定 IP 開啟 X 登入（自動抓 Cookie）
                         </button>
                     </div>
                 </div>
 
                 <!-- 即時 Cookie 抓取進度監控區 -->
-                <div class="bg-gray-900/90 border border-gray-700 rounded-2xl p-5 space-y-3">
+                <div class="rd-card p-5 space-y-3.5">
                     <div class="flex flex-wrap items-center justify-between gap-2">
-                        <div class="flex items-center gap-2">
-                            <span class="text-sm font-bold text-white">📡 即時登入與 Cookie 自動擷取狀態</span>
-                            <span id="hq-login-phase" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-gray-800 text-gray-300">IDLE</span>
+                        <div class="flex items-center gap-2.5">
+                            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                            <span class="text-[14px] font-semibold text-[#0b0b0b]">即時登入與 Cookie 自動擷取狀態</span>
+                            <span id="hq-login-phase" class="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-black/[0.05] text-[#0b0b0b]">IDLE</span>
                         </div>
                         <div class="flex items-center gap-2">
-                            <button onclick="forceCaptureLogin()" class="bg-emerald-700 hover:bg-emerald-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold transition">⏹ 手動立即擷取</button>
-                            <button onclick="cancelStaticLogin()" class="bg-gray-800 hover:bg-red-900/60 text-gray-300 px-3 py-1.5 rounded-lg text-xs transition">❌ 取消關閉</button>
+                            <button onclick="forceCaptureLogin()" class="rd-pill-dark h-7 px-3 text-[12px] font-medium">手動立即擷取</button>
+                            <button onclick="cancelStaticLogin()" class="rd-pill-soft h-7 px-3 text-[12px] font-medium">取消關閉</button>
                         </div>
                     </div>
-                    <p id="hq-login-message" class="text-xs text-cyan-200 bg-gray-950 border border-gray-800 rounded-xl p-3">尚未啟動安全登入視窗。點擊上方任一平台即可彈出台灣固定 IP 瀏覽器。</p>
-                    <div id="hq-login-meta" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px] font-mono text-gray-400">
-                        <div class="bg-gray-950/70 border border-gray-800 rounded-lg p-2.5">出口 IP：<span id="hq-login-ip" class="text-gray-200">--</span></div>
-                        <div class="bg-gray-950/70 border border-gray-800 rounded-lg p-2.5">偵測帳號：<span id="hq-login-account" class="text-emerald-300">--</span></div>
-                        <div class="bg-gray-950/70 border border-gray-800 rounded-lg p-2.5">雲端同步：<span id="hq-login-gh" class="text-purple-300">--</span></div>
+                    <p id="hq-login-message" class="rd-widget text-[12px] text-black/75 p-3">尚未啟動安全登入視窗。點擊上方任一平台即可彈出台灣固定 IP 瀏覽器。</p>
+                    <div id="hq-login-meta" class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-[11px] font-mono text-black/50">
+                        <div class="rd-widget p-2.5">出口 IP：<span id="hq-login-ip" class="text-[#0b0b0b] font-medium">--</span></div>
+                        <div class="rd-widget p-2.5">偵測帳號：<span id="hq-login-account" class="text-emerald-700 font-medium">--</span></div>
+                        <div class="rd-widget p-2.5">雲端同步：<span id="hq-login-gh" class="text-[#0b0b0b] font-medium">--</span></div>
                     </div>
-                    <div id="hq-login-b64-bar" class="hidden flex items-center justify-between bg-emerald-950/30 border border-emerald-800/60 rounded-xl p-3 text-xs">
-                        <span id="hq-login-saved-files" class="text-emerald-300 font-mono truncate"></span>
-                        <button onclick="copyLatestSessionBase64()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg font-bold shrink-0">📋 複製 Base64 備份</button>
+                    <div id="hq-login-b64-bar" class="hidden flex items-center justify-between gap-3 bg-emerald-50 border border-emerald-200 rounded-[10px] p-3 text-xs">
+                        <span id="hq-login-saved-files" class="text-emerald-800 font-mono truncate"></span>
+                        <button onclick="copyLatestSessionBase64()" class="rd-pill-dark h-7 px-3 text-[12px] font-medium shrink-0">複製 Base64 備份</button>
                     </div>
                 </div>
             </div>
 
             <!-- =================== HQ Panel 3: 統一客服收件匣 (Chatwoot 精華) =================== -->
             <div id="hq-panel-inbox" class="hidden space-y-4">
-                <div class="flex flex-wrap items-center justify-between gap-3 bg-gray-900/80 border border-gray-800 p-4 rounded-2xl">
+                <div class="rd-card p-5 flex flex-wrap items-center justify-between gap-3">
                     <div>
-                        <h2 class="text-base font-bold text-white">💬 三平台統一客服與對話收件匣</h2>
-                        <p class="text-xs text-gray-400 mt-0.5">整合 IG 留言/私訊、FB 社團留言/私訊、Threads 多輪聊群紀錄；偵測議價即刻發送 Discord 轉人工警報。</p>
+                        <h2 class="text-[15px] font-semibold tracking-tight text-[#0b0b0b]">三平台統一客服與對話收件匣</h2>
+                        <p class="text-[12px] text-black/50 mt-0.5">整合 IG 留言/私訊、FB 社團留言/私訊、Threads 多輪聊群紀錄；偵測議價即刻發送 Discord 轉人工警報。</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-2 text-xs">
-                        <button onclick="loadHqInbox('all')" class="px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-white">全部</button>
-                        <button onclick="loadHqInbox('handoff')" class="px-3 py-1.5 rounded-lg bg-amber-900/60 hover:bg-amber-800/80 text-amber-200 border border-amber-700/60">🛎️ 議價待接手</button>
-                        <button onclick="loadHqInbox('ig')" class="px-3 py-1.5 rounded-lg bg-pink-950/60 hover:bg-pink-900/70 text-pink-200">📸 IG</button>
-                        <button onclick="loadHqInbox('fb')" class="px-3 py-1.5 rounded-lg bg-blue-950/60 hover:bg-blue-900/70 text-blue-200">📘 FB</button>
-                        <button onclick="loadHqInbox('threads')" class="px-3 py-1.5 rounded-lg bg-purple-950/60 hover:bg-purple-900/70 text-purple-200">🧵 Threads</button>
+                    <div class="flex flex-wrap items-center gap-1.5 text-[12px]">
+                        <button onclick="loadHqInbox('all')" class="rd-pill-dark h-7 px-3 font-medium">全部</button>
+                        <button onclick="loadHqInbox('handoff')" class="rd-pill-white h-7 px-3 font-medium text-amber-700">議價待接手</button>
+                        <button onclick="loadHqInbox('ig')" class="rd-pill-soft h-7 px-3 font-medium">IG</button>
+                        <button onclick="loadHqInbox('fb')" class="rd-pill-soft h-7 px-3 font-medium">FB</button>
+                        <button onclick="loadHqInbox('threads')" class="rd-pill-soft h-7 px-3 font-medium">Threads</button>
                     </div>
                 </div>
                 <div id="hq-inbox-list" class="space-y-2.5 text-xs">
-                    <div class="text-center py-8 text-gray-500">載入統一收件匣中...</div>
+                    <div class="rd-card text-center py-8 text-black/40">載入統一收件匣中...</div>
                 </div>
             </div>
 
             <!-- =================== HQ Panel 4: 官網與競品變動監控 (Changedetection 精華) =================== -->
             <div id="hq-panel-watch" class="hidden space-y-4">
-                <div class="bg-gray-900/90 border border-emerald-800/50 rounded-2xl p-5 space-y-4">
+                <div class="rd-card p-5 space-y-4">
                     <div class="flex flex-wrap items-center justify-between gap-3">
                         <div>
-                            <h2 class="text-base font-bold text-emerald-300">📡 24H 官網公告與情報頁變動監控 (Scrapling + AI Diff)</h2>
-                            <p class="text-xs text-gray-400 mt-0.5">比對頁面文字變化，偵測到更新即用 AI 摘要並通知 Discord ＆ 納入 Threads 高優先素材。</p>
+                            <h2 class="text-[15px] font-semibold tracking-tight text-[#0b0b0b]">24H 官網公告與情報頁變動監控</h2>
+                            <p class="text-[12px] text-black/50 mt-0.5">Scrapling + AI Diff 比對頁面文字變化，偵測更新即摘要通知 Discord ＆ 納入 Threads 高優先素材。</p>
                         </div>
-                        <button onclick="triggerWatchCheck()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition">
-                            ⚡ 立即掃描全站變化
+                        <button onclick="triggerWatchCheck()" class="rd-pill-dark h-8 px-4 text-[12px] font-medium">
+                            立即掃描全站變化
                         </button>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                        <input id="watch-new-name" type="text" placeholder="監控名稱 (例: 傳說改版情報網)" class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-emerald-500 focus:outline-none">
-                        <input id="watch-new-url" type="url" placeholder="https://..." class="bg-gray-950 border border-gray-700 rounded-lg px-3 py-2 text-gray-100 focus:border-emerald-500 focus:outline-none">
-                        <button onclick="addWatchTarget()" class="bg-gray-800 hover:bg-gray-700 border border-gray-600 text-white font-bold py-2 rounded-lg">➕ 新增監控網址</button>
+                        <input id="watch-new-name" type="text" placeholder="監控名稱 (例: 傳說改版情報網)" class="rd-input px-3 py-2 text-[12px]">
+                        <input id="watch-new-url" type="url" placeholder="https://..." class="rd-input px-3 py-2 text-[12px]">
+                        <button onclick="addWatchTarget()" class="rd-pill-white h-9 px-4 text-[12px] font-medium text-[#0b0b0b]">新增監控網址</button>
                     </div>
                 </div>
 
-                <div id="hq-watch-list" class="space-y-3 text-xs">
-                    <div class="text-center py-8 text-gray-500">載入監控清冊中...</div>
+                <div id="hq-watch-list" class="space-y-2.5 text-xs">
+                    <div class="rd-card text-center py-8 text-black/40">載入監控清冊中...</div>
                 </div>
             </div>
 """
@@ -810,13 +847,35 @@ HQ_SCRIPT_JS = """
                     inbox: document.getElementById('hq-tab-inbox'),
                     watch: document.getElementById('hq-tab-watch')
                 };
+                const sideBtns = {
+                    accounts: document.getElementById('side-nav-accounts'),
+                    login: document.getElementById('side-nav-login'),
+                    inbox: document.getElementById('side-nav-inbox'),
+                    watch: document.getElementById('side-nav-watch')
+                };
+
                 Object.keys(panels).forEach(k => {
                     if (panels[k]) panels[k].classList.toggle('hidden', k !== tab);
                     if (btns[k]) {
+                        const baseTail = ' h-7 px-3 text-[13px] font-medium' + (k === 'inbox' ? ' flex items-center gap-1.5' : '');
+                        btns[k].className = (k === tab ? 'rd-pill-dark' : 'rd-pill-soft') + baseTail;
+                        if (k === 'inbox') {
+                            const hb = document.getElementById('badge-hq-handoff');
+                            if (hb) {
+                                hb.className = k === tab
+                                    ? 'text-[11px] font-mono px-1.5 rounded-full bg-white/20 text-white'
+                                    : 'text-[11px] font-mono px-1.5 rounded-full bg-black/[0.07] text-[#0b0b0b]';
+                            }
+                        }
+                    }
+                    if (sideBtns[k]) {
+                        const dot = sideBtns[k].querySelector('.nav-dot');
                         if (k === tab) {
-                            btns[k].className = 'px-4 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white shadow-lg shadow-indigo-600/20 transition flex items-center gap-1.5';
+                            sideBtns[k].className = 'w-full flex items-center justify-between py-1 text-[13px] font-medium text-[#0b0b0b] transition';
+                            if (dot) dot.classList.remove('hidden');
                         } else {
-                            btns[k].className = 'px-4 py-2 rounded-xl text-xs font-bold bg-gray-900 hover:bg-gray-800 text-gray-300 border border-gray-700 transition flex items-center gap-1.5';
+                            sideBtns[k].className = 'w-full flex items-center justify-between py-1 text-[13px] font-normal text-black/50 hover:text-[#0b0b0b] transition';
+                            if (dot) dot.classList.add('hidden');
                         }
                     }
                 });
@@ -833,7 +892,12 @@ HQ_SCRIPT_JS = """
                     if (inp && !inp.value && d.proxy_raw) inp.value = d.proxy_raw;
                     const badge = document.getElementById('hq-proxy-badge');
                     if (badge) {
-                        badge.textContent = d.proxy_configured ? ('已綁定: ' + d.proxy_masked) : '⚠️ 尚未設定靜態 IP';
+                        badge.textContent = d.proxy_configured ? ('已綁定: ' + d.proxy_masked) : '尚未設定靜態 IP';
+                    }
+                    const sideProxy = document.getElementById('side-proxy-label');
+                    if (sideProxy && d.proxy_masked) {
+                        const hostOnly = d.proxy_masked.includes('@') ? d.proxy_masked.split('@')[1] : d.proxy_masked;
+                        sideProxy.textContent = hostOnly;
                     }
                     if (d.login_status) renderLoginStatus(d.login_status);
                 } catch (e) { console.error('HQ overview error:', e); }
@@ -852,13 +916,13 @@ HQ_SCRIPT_JS = """
                     });
                     const d = await res.json();
                     if (d.ok) {
-                        box.innerHTML = `<span class="text-emerald-400">✅ 驗證成功並已儲存套用！</span> 出口 IP: <b>${escapeHtml(d.query || '')}</b> ｜ 地區: ${escapeHtml((d.country || '') + ' ' + (d.city || ''))} ｜ ISP: ${escapeHtml(d.isp || '')}`;
+                        box.innerHTML = `<span class="text-emerald-700 font-semibold">✅ 驗證成功並已儲存套用</span> · 出口 IP: <b>${escapeHtml(d.query || '')}</b> · 地區: ${escapeHtml((d.country || '') + ' ' + (d.city || ''))} · ISP: ${escapeHtml(d.isp || '')}`;
                         loadHqOverview();
                     } else {
-                        box.innerHTML = `<span class="text-rose-400">❌ 代理驗證失敗：</span> ${escapeHtml(d.error || '未知錯誤')}`;
+                        box.innerHTML = `<span class="text-rose-600 font-semibold">❌ 代理驗證失敗：</span> ${escapeHtml(d.error || '未知錯誤')}`;
                     }
                 } catch (e) {
-                    box.innerHTML = `<span class="text-rose-400">❌ 連線錯誤：</span> ${escapeHtml(String(e))}`;
+                    box.innerHTML = `<span class="text-rose-600 font-semibold">❌ 連線錯誤：</span> ${escapeHtml(String(e))}`;
                 }
             }
 
@@ -912,7 +976,7 @@ HQ_SCRIPT_JS = """
                 msgEl.textContent = d.message || '';
                 ipEl.textContent = d.exit_ip ? `${d.exit_ip} (${d.exit_location || ''})` : '--';
                 accEl.textContent = d.detected_account || '--';
-                ghEl.textContent = d.captured ? (d.gh_synced ? '✅ 已自動推上 GitHub Secrets' : ('⚠️ 本地已存 (' + (d.gh_note || '') + ')')) : '--';
+                ghEl.textContent = d.captured ? (d.gh_synced ? '✅ 已同步 GitHub Secrets' : ('本地已存 (' + (d.gh_note || '') + ')')) : '--';
 
                 if (d.captured && d.has_base64) {
                     b64Bar.classList.remove('hidden');
@@ -929,8 +993,7 @@ HQ_SCRIPT_JS = """
             }
 
             async function cancelStaticLogin() {
-                const res = await fetch('/api/hq/login-cancel', { method: 'POST' });
-                const d = await res.json();
+                await fetch('/api/hq/login-cancel', { method: 'POST' });
                 pollLoginStatus();
             }
 
@@ -954,29 +1017,29 @@ HQ_SCRIPT_JS = """
                     if (badge && platform === 'all') badge.textContent = String(handoffCnt);
 
                     if (items.length === 0) {
-                        box.innerHTML = '<div class="text-center py-8 text-gray-500">目前此分類尚無對話或留言互動紀錄。</div>';
+                        box.innerHTML = '<div class="text-center py-10 text-black/40">目前此分類尚無對話或留言互動紀錄。</div>';
                         return;
                     }
                     box.innerHTML = items.map(it => `
-                        <div class="bg-gray-900/80 border ${it.needs_handoff ? 'border-amber-600/80' : 'border-gray-800'} rounded-xl p-3.5 space-y-2">
+                        <div class="rd-card p-4 space-y-2.5 ${it.needs_handoff ? 'border-amber-400 bg-amber-50/30' : ''}">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex items-center gap-2">
-                                    <span class="px-2 py-0.5 rounded bg-gray-800 text-gray-200 font-semibold">${escapeHtml(it.platform)}</span>
-                                    <span class="font-bold text-white">${escapeHtml(it.customer)}</span>
-                                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${it.needs_handoff ? 'bg-amber-600 text-white' : 'bg-emerald-950 text-emerald-300 border border-emerald-800'}">${escapeHtml(it.tag)}</span>
+                                    <span class="px-2 py-0.5 rounded-full bg-black/[0.06] text-[#0b0b0b] font-medium text-[11px]">${escapeHtml(it.platform)}</span>
+                                    <span class="font-semibold text-[#0b0b0b]">${escapeHtml(it.customer)}</span>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-medium ${it.needs_handoff ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-emerald-50 text-emerald-800 border border-emerald-200'}">${escapeHtml(it.tag)}</span>
                                 </div>
-                                <span class="text-[11px] font-mono text-gray-500">${escapeHtml(it.timestamp || '')}</span>
+                                <span class="text-[11px] font-mono text-black/40">${escapeHtml(it.timestamp || '')}</span>
                             </div>
-                            <div class="bg-gray-950/70 border border-gray-800/80 rounded-lg p-2.5 text-gray-200">
-                                <span class="text-gray-400">對方：</span>${escapeHtml(it.customer_text || '')}
+                            <div class="bg-black/[0.025] rounded-lg px-3 py-2 text-[#0b0b0b]">
+                                <span class="text-black/45 mr-1">對方</span>${escapeHtml(it.customer_text || '')}
                             </div>
-                            <div class="bg-indigo-950/30 border border-indigo-900/50 rounded-lg p-2.5 text-indigo-200">
-                                <span class="text-indigo-400">AI 回覆：</span>${escapeHtml(it.bot_reply || '（尚無回覆）')}
+                            <div class="bg-white border border-black/[0.07] rounded-lg px-3 py-2 text-black/80">
+                                <span class="text-black/45 mr-1">AI</span>${escapeHtml(it.bot_reply || '（尚無回覆）')}
                             </div>
                         </div>
                     `).join('');
                 } catch (e) {
-                    box.innerHTML = '<div class="text-rose-400 p-4">載入收件匣失敗</div>';
+                    box.innerHTML = '<div class="text-rose-600 p-4">載入收件匣失敗</div>';
                 }
             }
 
@@ -989,25 +1052,25 @@ HQ_SCRIPT_JS = """
                     hqWatchlistCache = d.watchlist || [];
                     const state = d.state || {};
                     if (hqWatchlistCache.length === 0) {
-                        box.innerHTML = '<div class="text-center py-8 text-gray-500">尚未新增任何監控網址。</div>';
+                        box.innerHTML = '<div class="text-center py-10 text-black/40">尚未新增任何監控網址。</div>';
                         return;
                     }
                     box.innerHTML = hqWatchlistCache.map((w, idx) => {
                         const st = state[w.id] || {};
                         return `
-                            <div class="bg-gray-900/80 border border-gray-800 rounded-xl p-4 space-y-2">
+                            <div class="py-3.5 px-2 hover:bg-black/[0.02] -mx-2 px-3 rounded-lg transition space-y-1.5">
                                 <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <span class="font-bold text-white">${escapeHtml(w.name)}</span>
-                                        <a href="${escapeHtml(w.url)}" target="_blank" class="ml-2 text-cyan-400 hover:underline font-mono text-[11px]">${escapeHtml(w.url)}</a>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-semibold text-[#0b0b0b]">${escapeHtml(w.name)}</span>
+                                        <a href="${escapeHtml(w.url)}" target="_blank" class="text-black/45 hover:text-[#0b0b0b] hover:underline font-mono text-[11px]">${escapeHtml(w.url)} ↗</a>
                                     </div>
-                                    <div class="flex items-center gap-2">
-                                        <span class="px-2 py-0.5 rounded bg-gray-800 text-[10px] font-mono text-emerald-300">${escapeHtml(st.last_status || 'PENDING')}</span>
-                                        <button onclick="removeWatchTarget(${idx})" class="text-rose-400 hover:text-rose-300 text-[11px]">🗑 移除</button>
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="px-2 py-0.5 rounded-full bg-black/[0.05] text-[11px] font-mono text-[#0b0b0b]">${escapeHtml(st.last_status || 'PENDING')}</span>
+                                        <button onclick="removeWatchTarget(${idx})" class="text-rose-600 hover:text-rose-700 text-[11px]">移除</button>
                                     </div>
                                 </div>
-                                <p class="text-gray-300 bg-gray-950/70 border border-gray-800 rounded-lg p-2.5">${escapeHtml(st.last_summary || '尚未掃描，可點擊右上方「立即掃描全站變化」。')}</p>
-                                <div class="text-[11px] font-mono text-gray-500">最近檢查：${escapeHtml(st.last_checked || '--')} ｜ 引擎：${escapeHtml(st.engine || '--')}</div>
+                                <p class="text-black/75 text-[12px] leading-relaxed">${escapeHtml(st.last_summary || '尚未掃描，可點擊右上方「立即掃描變化」。')}</p>
+                                <div class="text-[11px] font-mono text-black/40">最近檢查：${escapeHtml(st.last_checked || '--')} · 引擎：${escapeHtml(st.engine || '--')}</div>
                             </div>
                         `;
                     }).join('');
@@ -1041,7 +1104,7 @@ HQ_SCRIPT_JS = """
 
             async function triggerWatchCheck() {
                 const box = document.getElementById('hq-watch-list');
-                box.innerHTML = '<div class="text-center py-8 text-emerald-300">⏳ 正在透過 Scrapling 掃描全站並比對變化...</div>';
+                box.innerHTML = '<div class="text-center py-10 text-black/60">⏳ 正在透過 Scrapling 掃描全站並比對變化...</div>';
                 await fetch('/api/hq/watchlist/check-now', { method: 'POST' });
                 loadHqWatchlist();
             }
@@ -1057,104 +1120,231 @@ async def serve_dashboard():
     
     html_content = f"""
     <!DOCTYPE html>
-    <html lang="zh-TW" class="dark">
+    <html lang="zh-TW">
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Threads 矩陣多帳號自動發布主控台</title>
+        <title>HQ Studio · 社群商務與流量總部</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
         <script src="https://cdn.tailwindcss.com"></script>
-        <script>
-            tailwind.config = {{ darkMode: 'class' }}
-        </script>
         <style>
-            /* 自訂捲軸樣式 */
+            :root {{
+                --rd-bg: #ffffff;
+                --rd-ink: #0b0b0b;
+                --rd-muted: rgba(0, 0, 0, 0.486);
+                --rd-subtle: rgba(0, 0, 0, 0.267);
+                --rd-surface: rgba(0, 0, 0, 0.024);
+                --rd-pill: rgba(0, 0, 0, 0.055);
+                --rd-pill-hover: rgba(0, 0, 0, 0.09);
+                --rd-border: rgba(0, 0, 0, 0.08);
+            }}
+            html, body {{
+                background: var(--rd-bg);
+                color: var(--rd-ink);
+                font-family: "Inter", "Noto Sans TC", ui-sans-serif, system-ui, -apple-system, sans-serif;
+                -webkit-font-smoothing: antialiased;
+                font-size: 13px;
+                line-height: 1.45;
+            }}
             ::-webkit-scrollbar {{ width: 6px; height: 6px; }}
-            ::-webkit-scrollbar-track {{ background: #0f172a; }}
-            ::-webkit-scrollbar-thumb {{ background: #334155; border-radius: 4px; }}
-            ::-webkit-scrollbar-thumb:hover {{ background: #475569; }}
+            ::-webkit-scrollbar-track {{ background: #ffffff; }}
+            ::-webkit-scrollbar-thumb {{ background: rgba(0,0,0,0.14); border-radius: 9999px; }}
+            ::-webkit-scrollbar-thumb:hover {{ background: rgba(0,0,0,0.26); }}
+
+            .rd-card {{
+                background: #ffffff;
+                border: 1px solid var(--rd-border);
+                border-radius: 10px;
+                transition: border-color 0.16s cubic-bezier(.2,0,0,1), box-shadow 0.16s cubic-bezier(.2,0,0,1), transform 0.12s cubic-bezier(.2,0,0,1);
+            }}
+            .rd-card:hover {{
+                border-color: rgba(0, 0, 0, 0.16);
+                box-shadow: 0 2px 10px -2px rgba(0, 0, 0, 0.06);
+            }}
+            .rd-widget {{
+                background: var(--rd-surface);
+                border: 1px solid rgba(0, 0, 0, 0.055);
+                border-radius: 10px;
+            }}
+            .rd-input {{
+                background: #ffffff;
+                color: var(--rd-ink);
+                border: 1px solid rgba(0, 0, 0, 0.12);
+                border-radius: 8px;
+                transition: border-color 0.15s ease, box-shadow 0.15s ease;
+            }}
+            .rd-input:focus {{
+                outline: none;
+                border-color: #0b0b0b;
+                box-shadow: 0 0 0 2px rgba(11, 11, 11, 0.08);
+            }}
+            .rd-pill-dark {{
+                background: #0b0b0b;
+                color: #ffffff;
+                border-radius: 9999px;
+                transition: background-color 0.14s cubic-bezier(.2,0,0,1), transform 0.12s cubic-bezier(.2,0,0,1);
+            }}
+            .rd-pill-dark:hover {{ background: #2f2f2f; }}
+            .rd-pill-dark:active, .rd-pill-white:active, .rd-pill-soft:active {{ transform: scale(0.97); }}
+            .rd-pill-soft {{
+                background: var(--rd-pill);
+                color: rgba(0, 0, 0, 0.62);
+                border-radius: 9999px;
+                transition: background-color 0.14s cubic-bezier(.2,0,0,1), color 0.14s ease, transform 0.12s cubic-bezier(.2,0,0,1);
+            }}
+            .rd-pill-soft:hover {{ background: var(--rd-pill-hover); color: #0b0b0b; }}
+            .rd-pill-white {{
+                background: #ffffff;
+                color: #0b0b0b;
+                border-radius: 9999px;
+                box-shadow: 0 0 0 1px rgba(0,0,0,0.09), 0 1px 2px rgba(0,0,0,0.06);
+                transition: box-shadow 0.14s cubic-bezier(.2,0,0,1), transform 0.12s cubic-bezier(.2,0,0,1), background-color 0.14s ease;
+            }}
+            .rd-pill-white:hover {{ background: #fafafa; box-shadow: 0 0 0 1px rgba(0,0,0,0.16), 0 2px 4px rgba(0,0,0,0.08); }}
+
+            /* 統一將既有彈窗改為 recent.design 純白編輯式風格 */
+            [id^="modal-"] {{ background: rgba(0, 0, 0, 0.28) !important; backdrop-filter: blur(4px) !important; }}
+            [id^="modal-"] > div {{
+                background: #ffffff !important;
+                color: #0b0b0b !important;
+                border: 1px solid rgba(0, 0, 0, 0.1) !important;
+                border-radius: 14px !important;
+                box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.18) !important;
+            }}
+            [id^="modal-"] .text-white, [id^="modal-"] .text-gray-100, [id^="modal-"] .text-gray-200 {{ color: #0b0b0b !important; }}
+            [id^="modal-"] .text-gray-300, [id^="modal-"] .text-gray-400 {{ color: rgba(0, 0, 0, 0.56) !important; }}
+            [id^="modal-"] .bg-gray-900, [id^="modal-"] .bg-gray-950, [id^="modal-"] .bg-gray-950\/60, [id^="modal-"] .bg-gray-950\/80 {{
+                background: #f7f7f8 !important;
+                color: #0b0b0b !important;
+            }}
+            [id^="modal-"] .border-gray-700, [id^="modal-"] .border-gray-800 {{ border-color: rgba(0, 0, 0, 0.1) !important; }}
+            [id^="modal-"] input, [id^="modal-"] select, [id^="modal-"] textarea {{
+                background: #ffffff !important;
+                color: #0b0b0b !important;
+                border-color: rgba(0, 0, 0, 0.14) !important;
+            }}
+            [id^="modal-"] button.bg-indigo-600, [id^="modal-"] button.bg-emerald-600 {{
+                background: #0b0b0b !important;
+                color: #ffffff !important;
+                border-radius: 9999px !important;
+            }}
+            [id^="modal-"] button.bg-gray-800 {{
+                background: rgba(0, 0, 0, 0.06) !important;
+                color: #0b0b0b !important;
+                border-radius: 9999px !important;
+            }}
         </style>
     </head>
-    <body class="bg-gray-950 text-gray-100 min-h-screen p-4 md:p-8 font-sans">
-        <div class="max-w-6xl mx-auto space-y-6">
-            
-            <!-- 頂部導航與主標題列 -->
-            <div class="flex flex-col md:flex-row md:items-center justify-between border-b border-gray-800 pb-5 gap-4">
-                <div>
-                    <h1 class="text-2xl font-bold text-white flex items-center gap-2">
-                        🏛️ 全自動社群商務與流量總部 (HQ)
-                    </h1>
-                    <p class="text-xs text-gray-400 mt-1">
-                        IG 官方賣場 ‧ Threads 台灣靜態 IP 自動運作 ‧ FB 三社團固定 IP 矩陣 ‧ 統一客服 &amp; 變動監控
+    <body class="bg-white text-[#0b0b0b] min-h-screen">
+        <div class="max-w-[1380px] mx-auto px-4 md:px-7 py-5 lg:py-7 flex gap-8">
+
+            <!-- Fixed Left Editorial Sidebar (matching recent.design 220px rail) -->
+            <aside class="hidden lg:flex lg:w-[220px] shrink-0 flex-col justify-between sticky top-7 h-[calc(100vh-56px)]">
+                <div class="space-y-7">
+                    <!-- Brand Emblem + Live Pill -->
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-7 h-7 rounded-[7px] bg-[#0b0b0b] text-white flex items-center justify-center font-bold text-[12px] tracking-tight">H</div>
+                            <span class="text-[14px] font-semibold tracking-tight text-[#0b0b0b]">HQ Studio</span>
+                        </div>
+                        <span id="stat-scheduler" class="inline-flex items-center gap-1.5 text-[11px] font-medium px-2 py-0.5 rounded-full bg-black/[0.045] text-[#0b0b0b]">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            <span>運行中</span>
+                        </span>
+                    </div>
+
+                    <!-- Nav Group 1: Workspace -->
+                    <div class="space-y-1.5">
+                        <div class="text-[11px] font-medium text-black/30 tracking-wide mb-2">Workspace</div>
+                        <button id="side-nav-accounts" onclick="switchHqTab('accounts')" class="w-full flex items-center justify-between py-1 text-[13px] font-medium text-[#0b0b0b] transition">
+                            <span>帳號矩陣工作台</span>
+                            <span class="nav-dot w-1.5 h-1.5 rounded-full bg-[#0b0b0b]"></span>
+                        </button>
+                        <button id="side-nav-login" onclick="switchHqTab('login')" class="w-full flex items-center justify-between py-1 text-[13px] font-normal text-black/50 hover:text-[#0b0b0b] transition">
+                            <span>固定 IP 登入與抓 Cookie</span>
+                            <span class="nav-dot hidden w-1.5 h-1.5 rounded-full bg-[#0b0b0b]"></span>
+                        </button>
+                        <button id="side-nav-inbox" onclick="switchHqTab('inbox')" class="w-full flex items-center justify-between py-1 text-[13px] font-normal text-black/50 hover:text-[#0b0b0b] transition">
+                            <span>統一客服收件匣</span>
+                            <span class="nav-dot hidden w-1.5 h-1.5 rounded-full bg-[#0b0b0b]"></span>
+                        </button>
+                        <button id="side-nav-watch" onclick="switchHqTab('watch')" class="w-full flex items-center justify-between py-1 text-[13px] font-normal text-black/50 hover:text-[#0b0b0b] transition">
+                            <span>官網變動監控</span>
+                            <span class="nav-dot hidden w-1.5 h-1.5 rounded-full bg-[#0b0b0b]"></span>
+                        </button>
+                    </div>
+
+                    <!-- Nav Group 2: Governance -->
+                    <div class="space-y-1.5 pt-2 border-t border-black/[0.07]">
+                        <div class="text-[11px] font-medium text-black/30 tracking-wide mb-2 mt-2">Governance</div>
+                        <button onclick="openExceptionsModal()" class="w-full flex items-center justify-between py-1 text-[13px] text-black/50 hover:text-[#0b0b0b] transition">
+                            <span>每日例外審查</span>
+                            <span id="badge-exception-count" class="text-[11px] font-mono px-1.5 rounded-full bg-black/[0.06] text-[#0b0b0b]">0</span>
+                        </button>
+                        <button onclick="openRulesModal()" class="w-full flex items-center justify-between py-1 text-[13px] text-black/50 hover:text-[#0b0b0b] transition">
+                            <span>篩選規則庫</span>
+                        </button>
+                        <button onclick="openAnalyticsModal()" class="w-full flex items-center justify-between py-1 text-[13px] text-black/50 hover:text-[#0b0b0b] transition">
+                            <span>營運情報簡報</span>
+                        </button>
+                        <button onclick="openGlobalCookiesModal()" class="w-full flex items-center justify-between py-1 text-[13px] text-black/50 hover:text-[#0b0b0b] transition">
+                            <span>爬蟲授權管理</span>
+                        </button>
+                        <button onclick="openGlobalSettingsModal()" class="w-full flex items-center justify-between py-1 text-[13px] text-black/50 hover:text-[#0b0b0b] transition">
+                            <span>AI 大腦設定</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Sidebar Bottom Callout (matching recent.design footer CTA) -->
+                <div class="pt-4 border-t border-black/[0.07] space-y-3">
+                    <div class="rd-widget p-3 space-y-1">
+                        <div class="text-[11px] text-black/45">台灣固定出口 IP</div>
+                        <div id="side-proxy-label" class="text-[12px] font-mono font-medium text-[#0b0b0b] truncate">156.0.95.149:50100</div>
+                    </div>
+                    <button onclick="switchHqTab('login')" class="rd-pill-dark w-full h-8 text-[12px] font-medium">
+                        前往固定 IP 登入
+                    </button>
+                    <p class="text-[11px] text-black/30 leading-snug">
+                        IG · Threads · FB 三平台雲端自動化矩陣
                     </p>
                 </div>
-                <div class="flex flex-wrap items-center gap-2.5">
-                    <button onclick="openExceptionsModal()" class="bg-gradient-to-r from-rose-600 to-pink-600 hover:from-rose-500 hover:to-pink-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-lg shadow-rose-600/30 flex items-center gap-1.5">
-                        <span>🚩 每日例外審查</span>
-                        <span id="badge-exception-count" class="bg-black/40 text-[10px] px-1.5 py-0.5 rounded-full font-mono">0</span>
-                    </button>
-                    <button onclick="openRulesModal()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
-                        <span>📜 篩選規則庫</span>
-                    </button>
-                    <button onclick="openAnalyticsModal()" class="bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-lg shadow-amber-600/30 flex items-center gap-1.5">
-                        <span>📊 營運情報簡報</span>
-                    </button>
-                    <button onclick="openGlobalCookiesModal()" class="bg-gradient-to-r from-sky-600 to-blue-600 hover:from-sky-500 hover:to-blue-500 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-lg shadow-sky-600/30 flex items-center gap-1.5">
-                        <span>🔑 爬蟲授權管理</span>
-                    </button>
-                    <button onclick="openGlobalSettingsModal()" class="bg-gray-800 hover:bg-gray-700 text-gray-200 border border-gray-700 px-3.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
-                        <span>🧠 AI 大腦設定</span>
-                    </button>
-                    <button onclick="openAddAccountModal()" class="bg-indigo-600 hover:bg-indigo-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg shadow-indigo-600/30 flex items-center gap-1.5">
-                        <span>➕ 新增工作台</span>
-                    </button>
-                    <button id="btn-trigger-all" onclick="triggerAllAccounts()" class="bg-emerald-600 hover:bg-emerald-500 text-white px-4 py-2 rounded-xl text-xs font-bold transition shadow-lg shadow-emerald-900/30 flex items-center gap-1.5">
-                        <span>⚡ 一鍵點火</span>
-                    </button>
-                </div>
-            </div>
+            </aside>
 
-            <!-- 總覽狀態指標條 -->
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div class="bg-gray-900/80 border border-gray-800 p-4 rounded-xl">
-                    <span class="text-xs text-gray-400 block">帳號工作台總數</span>
-                    <span id="stat-total" class="text-xl font-bold text-white mt-1 block">0</span>
-                </div>
-                <div class="bg-gray-900/80 border border-gray-800 p-4 rounded-xl">
-                    <span class="text-xs text-gray-400 block">啟用中工作台</span>
-                    <span id="stat-enabled" class="text-xl font-bold text-emerald-400 mt-1 block">0</span>
-                </div>
-                <div class="bg-gray-900/80 border border-gray-800 p-4 rounded-xl">
-                    <span class="text-xs text-gray-400 block">AI 模型代號</span>
-                    <span id="stat-model" class="text-xs font-mono font-bold text-purple-300 mt-2 block truncate">--</span>
-                </div>
-                <div class="bg-gray-900/80 border border-gray-800 p-4 rounded-xl">
-                    <span class="text-xs text-gray-400 block">24/7 自動排程巡航</span>
-                    <span id="stat-scheduler" class="text-xs font-semibold text-emerald-400 mt-2 block truncate flex items-center gap-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
-                        <span>🟢 守護巡航中</span>
-                    </span>
-                </div>
-            </div>
+            <!-- Main Content Column -->
+            <main class="flex-1 min-w-0 space-y-5">
 
             {hq_panels_html}
 
+            <!-- 簡潔統計條 (Editorial Flat Widgets) -->
+            <div class="grid grid-cols-3 gap-3">
+                <div class="rd-widget px-4 py-3">
+                    <span class="text-[11px] text-black/45 block">工作台總數</span>
+                    <span id="stat-total" class="text-[18px] font-semibold font-mono text-[#0b0b0b] mt-0.5 block">0</span>
+                </div>
+                <div class="rd-widget px-4 py-3">
+                    <span class="text-[11px] text-black/45 block">啟用中帳號</span>
+                    <span id="stat-enabled" class="text-[18px] font-semibold font-mono text-emerald-700 mt-0.5 block">0</span>
+                </div>
+                <div class="rd-widget px-4 py-3">
+                    <span class="text-[11px] text-black/45 block">AI 核心模型</span>
+                    <span id="stat-model" class="text-[13px] font-mono font-semibold text-[#0b0b0b] mt-1.5 block truncate">--</span>
+                </div>
+            </div>
+
             <!-- =================== HQ Panel 1: 帳號工作台卡片列表 (Accounts Grid) =================== -->
             <div id="hq-panel-accounts" class="space-y-4">
-                <div class="flex items-center justify-between">
-                    <h2 class="text-base font-bold text-gray-200 flex items-center gap-2">
-                        <span>🏢 帳號工作台列表</span>
-                    </h2>
-                    <span class="text-xs text-gray-400">每 2.5 秒自動更新即時發布進度</span>
-                </div>
-
-                <div id="accounts-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div id="accounts-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <!-- 動態渲染卡片 -->
-                    <div class="col-span-full text-center py-12 text-gray-500">正在載入帳號工作台...</div>
+                    <div class="col-span-full text-center py-12 text-black/40">正在載入帳號工作台...</div>
                 </div>
             </div>
 
             {hq_login_inbox_watch_html}
 
+            </main>
         </div>
 
         <!-- =================== Modal 1: 新增 / 編輯帳號工作台 =================== -->
@@ -1779,174 +1969,159 @@ async def serve_dashboard():
 
             function renderAccountCard(acc) {{
                 const isRunning = acc.status && acc.status.state === 'RUNNING';
-                const isFailed = acc.status && acc.status.state === 'FAILED';
+                const isFailed = acc.status && (acc.status.state === 'FAILED' || acc.status.state === 'ERROR');
                 const isSuccess = acc.status && acc.status.state === 'SUCCESS';
                 const hasSession = acc.has_session;
+                const platLow = (acc.target_platform || 'Threads').toLowerCase();
+                const isFacebook = platLow === 'facebook';
+                const isInstagram = platLow === 'instagram';
 
-                let stateBadge = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">待命中</span>`;
+                let stateBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-black/[0.05] text-black/55">待命中</span>`;
                 if (isRunning) {{
-                    stateBadge = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-400 border border-indigo-700 animate-pulse">⏳ 發布中...</span>`;
+                    stateBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-black text-white animate-pulse">執行中</span>`;
                 }} else if (isSuccess) {{
-                    stateBadge = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-700">✅ 最近發布成功</span>`;
+                    stateBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">運行正常</span>`;
                 }} else if (isFailed) {{
-                    stateBadge = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-950 text-red-400 border border-red-700">❌ 執行失敗</span>`;
+                    stateBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200">需注意</span>`;
                 }}
 
-                const sessionBadge = hasSession 
-                    ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-950 text-emerald-400 border border-emerald-800">✅ Session 已就緒</span>`
-                    : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-red-950 text-red-400 border border-red-800">⚠️ 缺少 Session</span>`;
+                const sessionBadge = isInstagram
+                    ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Graph API 已連接</span>`
+                    : (hasSession
+                        ? `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">Cookie 就緒</span>`
+                        : `<button onclick="switchHqTab('login')" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition">前往固定 IP 登入 ↗</button>`);
 
-                const isFacebook = (acc.target_platform || 'Threads').toLowerCase() === 'facebook';
-                const platformBadge = isFacebook 
-                    ? `<span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-950 text-blue-300 border border-blue-800 font-bold flex items-center gap-1">📘 Facebook</span>`
-                    : `<span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-950 text-purple-300 border border-purple-800 font-bold flex items-center gap-1">🧵 Threads</span>`;
+                let platformBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-black/[0.05] text-[#0b0b0b] font-medium">Threads</span>`;
+                let emblemBg = 'bg-[#0b0b0b] text-white';
+                let emblemLabel = 'Th';
+                if (isFacebook) {{
+                    platformBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200 font-medium">Facebook</span>`;
+                    emblemBg = 'bg-[#1877F2] text-white';
+                    emblemLabel = 'fb';
+                }} else if (isInstagram) {{
+                    platformBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-pink-50 text-pink-700 border border-pink-200 font-medium">Instagram</span>`;
+                    emblemBg = 'bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white';
+                    emblemLabel = 'IG';
+                }}
 
-                const sources = acc.source_platforms || (acc.source_platform ? [acc.source_platform] : ['Reddit']);
-                const sourcesBadge = sources.map(s => `<span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-sky-300 border border-gray-700">📡 ${{escapeHtml(s)}}</span>`).join(' ');
+                let sourceList = acc.source_platforms || (acc.source_platform ? [acc.source_platform] : []);
+                if (isInstagram) sourceList = ['products.json 賣場型錄'];
+                else if (isFacebook && acc.commerce_mode) sourceList = [(acc.target_fb_groups || []).length + ' 個指定社團'];
+                const sourcesBadge = sourceList.slice(0, 3).map(s => `<span class="text-[11px] px-2 py-0.5 rounded-full bg-black/[0.045] text-black/65">${{escapeHtml(s)}}</span>`).join(' ');
 
                 let scheduleBadge = '';
                 if (acc.schedule_type === 'manual') {{
-                    scheduleBadge = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">✋ 僅手動點火</span>`;
+                    scheduleBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-black/[0.045] text-black/55">手動觸發</span>`;
                 }} else if (acc.next_run) {{
                     const diffMs = new Date(acc.next_run.replace(/-/g, '/')) - new Date();
                     const diffMins = Math.round(diffMs / 60000);
                     const timePart = acc.next_run.split(' ')[1] || acc.next_run;
-                    const countdownDesc = diffMins > 0 ? `倒數 ${{diffMins}} 分鐘` : '即將自動發布';
-                    scheduleBadge = `<span class="text-[10px] px-2 py-0.5 rounded-full bg-indigo-950 text-indigo-300 border border-indigo-700 font-semibold">⏰ 下次: ${{timePart}} (${{countdownDesc}})</span>`;
+                    const countdownDesc = diffMins > 0 ? `${{diffMins}}m 後` : '排程待發';
+                    scheduleBadge = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-black/[0.045] text-black/65 font-mono">下次 ${{timePart}} (${{countdownDesc}})</span>`;
                 }}
 
-                let fastTrackBadge = '';
-                if (acc.enable_fast_track !== false) {{
-                    fastTrackBadge = `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950/80 text-amber-300 border border-amber-800/60 font-medium" title="若發現≥${{acc.fast_track_min_upvotes || 300}}讚爆款將自動插隊發布">⚡ 爆款插隊 (≥${{acc.fast_track_min_upvotes || 300}}讚)</span>`;
+                const topicLabel = isInstagram ? '官方賣場模式' : (isFacebook ? 'FB 三社團商務矩陣' : (acc.game_name || 'Threads 主題'));
+                let sourceDetail = '全自動排程中';
+                if (isInstagram) {{
+                    sourceDetail = '圖文自動排版 ＋ 留言/私訊秒回';
+                }} else if (isFacebook) {{
+                    sourceDetail = `每日 ${{(acc.target_fb_groups || []).length || 3}} 社團輪發 ＋ 留言下簡回`;
+                }} else if (acc.curated_only && acc.curated_sources) {{
+                    const xh = (acc.curated_sources.x_handles || []).map(h => '@' + h);
+                    const bh = (acc.curated_sources.bahamut_boards || []).map(b => '巴哈#' + b);
+                    const fb = (acc.curated_sources.fb_targets || []).length ? ['FB精選社團'] : [];
+                    sourceDetail = xh.concat(bh).concat(fb).join(' · ') || '精選白名單模式';
+                }} else {{
+                    sourceDetail = `${{acc.subreddit || acc.game_name || '--'}} (≥${{acc.min_upvotes || 0}}讚)`;
                 }}
-
-                const camp = acc.campaign_status || {{ phase: 'CRUISE', badge_text: '⚡ 常規巡航', badge_color: 'indigo' }};
-                let campBadgeClass = 'bg-indigo-950/40 text-indigo-300 border-indigo-800/40';
-                if (camp.phase === 'WARMUP') {{
-                    campBadgeClass = 'bg-amber-950/70 text-amber-300 border-amber-600/80 animate-pulse font-bold';
-                }} else if (camp.phase === 'LAUNCH_DAY') {{
-                    campBadgeClass = 'bg-red-950/70 text-red-300 border-red-500 font-extrabold animate-bounce';
-                }} else if (camp.phase === 'AFTERMATH') {{
-                    campBadgeClass = 'bg-emerald-950/60 text-emerald-300 border-emerald-600/80 font-semibold';
-                }} else if (camp.badge_color === 'sky') {{
-                    campBadgeClass = 'bg-sky-950/50 text-sky-300 border-sky-800/60 font-medium';
-                }}
-                const campaignBanner = '';
 
                 return `
-                    <div class="bg-gray-900 border ${{isFailed ? 'border-red-900/60 shadow-lg shadow-red-950/20' : (isRunning ? 'border-indigo-600 shadow-lg shadow-indigo-950/30' : 'border-gray-800')}} rounded-2xl p-5 space-y-4 transition-all">
+                    <div class="rd-card p-5 space-y-4 ${{isFailed ? 'border-rose-300' : ''}}">
                         <!-- 卡片頂部 -->
-                        <div class="flex items-start justify-between gap-3 border-b border-gray-800/80 pb-3">
-                            <div class="flex items-center gap-2.5">
-                                <div class="w-9 h-9 rounded-xl ${{isFacebook ? 'bg-gradient-to-tr from-blue-700 to-indigo-600' : 'bg-gradient-to-tr from-indigo-700 to-purple-600'}} flex items-center justify-center font-bold text-white text-sm shadow-md">
-                                    ${{acc.name.charAt(0).toUpperCase()}}
+                        <div class="flex items-start justify-between gap-3 border-b border-black/[0.06] pb-3.5">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 rounded-[9px] ${{emblemBg}} flex items-center justify-center font-bold text-[12px] shrink-0">
+                                    ${{emblemLabel}}
                                 </div>
-                                <div>
-                                    <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
-                                        <span>${{escapeHtml(acc.name)}}</span>
+                                <div class="min-w-0">
+                                    <h3 class="text-[14px] font-semibold text-[#0b0b0b] truncate">
+                                        ${{escapeHtml(acc.name)}}
                                     </h3>
                                     <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                                        <span class="text-[10px] text-gray-400 font-mono">${{acc.id}}</span>
-                                        <span class="text-[10px] px-1.5 py-0.5 rounded bg-gray-800 text-indigo-300 font-medium">${{acc.target_region}}</span>
+                                        <span class="text-[11px] text-black/40 font-mono">${{acc.id}}</span>
                                         ${{platformBadge}}
                                         ${{sourcesBadge}}
                                     </div>
                                 </div>
                             </div>
-                            <div class="flex items-center gap-2">
-                                <button onclick="toggleAccount('${{acc.id}}')" class="text-xs px-2.5 py-1 rounded-lg font-medium transition ${{acc.enabled ? 'bg-emerald-950 text-emerald-400 border border-emerald-800' : 'bg-gray-800 text-gray-400'}}">
-                                    ${{acc.enabled ? '啟用中' : '已暫停'}}
-                                </button>
-                            </div>
+                            <button onclick="toggleAccount('${{acc.id}}')" class="h-7 px-3 rounded-full text-[12px] font-medium shrink-0 transition ${{acc.enabled ? 'bg-[#0b0b0b] text-white hover:bg-black/80' : 'bg-black/[0.06] text-black/50 hover:text-[#0b0b0b]'}}">
+                                ${{acc.enabled ? '啟用中' : '已暫停'}}
+                            </button>
                         </div>
 
-                        <!-- 戰役重大事件 Banner -->
-                        ${{campaignBanner}}
-
-                        <!-- 獨立 Agent 成長策略使命與排程 -->
-                        <div class="text-[11px] bg-indigo-950/30 border border-indigo-900/40 p-2.5 rounded-xl space-y-1.5">
-                            <div class="flex items-center justify-between text-indigo-400 font-bold text-[10px]">
-                                <span>🎯 獨立 AI Agent 成長使命：</span>
-                                <div class="flex flex-wrap items-center gap-1.5">${{scheduleBadge}} ${{fastTrackBadge}}</div>
+                        <!-- 策略簡介區塊 -->
+                        <div class="rd-widget p-3 space-y-1.5">
+                            <div class="flex flex-wrap items-center justify-between gap-1.5">
+                                <span class="text-[11px] font-medium text-black/50">營運使命與排程</span>
+                                <div class="flex flex-wrap items-center gap-1.5">${{scheduleBadge}}</div>
                             </div>
-                            <p class="text-indigo-200 line-clamp-2 leading-relaxed">
-                                ${{escapeHtml(acc.strategy_prompt || '目標是吸取最多粉絲關注，優先挑選該領域最有料、最好笑之即時爆文。')}}
+                            <p class="text-[12px] text-black/80 line-clamp-2 leading-relaxed">
+                                ${{escapeHtml(acc.strategy_prompt || '依設定自動採集、改寫與互動維護。')}}
                             </p>
                         </div>
 
                         <!-- 參數詳細資訊 -->
-                        <div class="grid grid-cols-2 gap-2.5 text-xs text-gray-300 bg-gray-950/60 p-3 rounded-xl border border-gray-800/60">
+                        <div class="grid grid-cols-2 gap-3 text-[12px] px-1">
                             <div>
-                                <span class="text-gray-500 block text-[11px]">特定遊戲名稱</span>
-                                <span class="font-medium text-white truncate block mt-0.5">${{escapeHtml(acc.game_name)}}</span>
+                                <span class="text-black/40 block text-[11px]">定位主題</span>
+                                <span class="font-medium text-[#0b0b0b] truncate block mt-0.5">${{escapeHtml(topicLabel)}}</span>
                             </div>
                             <div>
-                                <span class="text-gray-500 block text-[11px]">監控來源關鍵字/板塊</span>
-                                <span class="font-medium text-white block mt-0.5">${{escapeHtml(acc.subreddit || acc.game_name)}} (≥${{acc.min_upvotes}}讚)</span>
+                                <span class="text-black/40 block text-[11px]">指定來源與行為</span>
+                                <span class="font-medium text-[#0b0b0b] truncate block mt-0.5">${{escapeHtml(sourceDetail)}}</span>
                             </div>
-                            ${{acc.custom_tags ? `
-                                <div class="col-span-2 text-[11px] text-indigo-300 font-mono flex items-center gap-1.5 pt-1 border-t border-gray-800/40">
-                                    <span class="text-gray-400">🏷️ 標籤：</span>
-                                    <span class="truncate font-semibold">${{escapeHtml(acc.custom_tags)}}</span>
-                                </div>
-                            ` : `
-                                <div class="col-span-2 text-[11px] text-gray-400 font-mono flex items-center gap-1.5 pt-1 border-t border-gray-800/40">
-                                    <span>🏷️ 標籤：</span>
-                                    <span class="text-gray-400">🤖 AI 依遊戲自動生成最佳爆款標籤</span>
-                                </div>
-                            `}}
-                            <div class="col-span-2 flex items-center justify-between pt-1 border-t border-gray-800/40">
-                                <div class="flex items-center gap-2">
+                            <div class="col-span-2 flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-black/[0.06]">
+                                <div class="flex flex-wrap items-center gap-1.5">
                                     ${{sessionBadge}}
                                     ${{stateBadge}}
                                 </div>
-                                <span class="text-[10px] text-gray-500">${{acc.status?.timestamp || ''}}</span>
+                                <span class="text-[11px] font-mono text-black/40">${{acc.status?.timestamp || ''}}</span>
                             </div>
                         </div>
 
-                        <!-- 即時進度動態條 (若正在執行) -->
                         ${{isRunning ? `
-                            <div class="bg-indigo-950/40 border border-indigo-800/60 p-2.5 rounded-xl flex items-center gap-2.5 text-xs text-indigo-200">
-                                <div class="animate-spin rounded-full h-4 w-4 border-2 border-indigo-400 border-t-transparent"></div>
+                            <div class="bg-black/[0.03] border border-black/[0.08] px-3 py-2 rounded-lg flex items-center gap-2.5 text-[12px] text-[#0b0b0b]">
+                                <div class="animate-spin rounded-full h-3.5 w-3.5 border-2 border-[#0b0b0b] border-t-transparent"></div>
                                 <span class="font-medium truncate">${{acc.status.step}}: ${{acc.status.message}}</span>
                             </div>
                         ` : ''}}
 
-                        <!-- 錯誤診斷區塊 (若出錯) -->
                         ${{isFailed ? `
-                            <div class="bg-red-950/30 border border-red-800/60 p-3 rounded-xl space-y-2 text-xs">
+                            <div class="bg-rose-50/70 border border-rose-200 p-3 rounded-lg space-y-1.5 text-[12px]">
                                 <div class="flex items-center justify-between">
-                                    <span class="text-red-400 font-bold flex items-center gap-1">
-                                        <span>🚨 錯誤階段：${{acc.error.failed_step || '未知'}}</span>
-                                    </span>
-                                    <button onclick="copyText('${{escapeForJs(acc.error.traceback)}}', this)" class="bg-red-900/60 hover:bg-red-800 text-red-200 px-2 py-0.5 rounded text-[10px] transition">
-                                        📋 複製錯誤日誌
-                                    </button>
+                                    <span class="text-rose-700 font-semibold">${{escapeHtml(acc.error.failed_step || '執行異常')}}</span>
+                                    <button onclick="copyText('${{escapeForJs(acc.error.traceback)}}', this)" class="text-[11px] text-rose-700 underline">複製日誌</button>
                                 </div>
-                                <pre class="text-red-300/90 text-[11px] font-mono whitespace-pre-wrap max-h-24 overflow-y-auto">${{escapeHtml(acc.error.error_message)}}</pre>
+                                <pre class="text-rose-800/80 text-[11px] font-mono whitespace-pre-wrap max-h-20 overflow-y-auto">${{escapeHtml(acc.error.error_message)}}</pre>
                             </div>
                         ` : ''}}
 
                         <!-- 卡片底部動作按鈕 -->
-                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-gray-800/80">
-                            <div class="flex items-center gap-2">
-                                <button onclick="triggerAccount('${{acc.id}}', this)" ${{isRunning ? 'disabled' : ''}} class="bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold transition shadow-sm flex items-center gap-1">
-                                    <span>⚡ 點火此帳號</span>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-black/[0.06]">
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <button onclick="triggerAccount('${{acc.id}}', this)" ${{isRunning ? 'disabled' : ''}} class="rd-pill-dark h-7 px-3 text-[12px] font-medium disabled:opacity-40">
+                                    ⚡ 點火
                                 </button>
-                                <button onclick="copyAccountSession('${{acc.id}}', this)" class="bg-gray-800 hover:bg-gray-700 text-gray-300 border border-gray-700 px-2.5 py-1.5 rounded-lg text-xs transition">
-                                    <span>📋 複製 Session</span>
+                                <button onclick="copyAccountSession('${{acc.id}}', this)" class="rd-pill-soft h-7 px-3 text-[12px] font-medium">
+                                    複製 Session
                                 </button>
-                                <button onclick="openPersonaModal('${{acc.id}}')" class="bg-gradient-to-r from-purple-950/80 to-indigo-950/80 hover:from-purple-900 hover:to-indigo-900 text-purple-200 border border-purple-700/60 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition flex items-center gap-1 shadow-sm">
-                                    <span>🧬 AI 人設與覆盤</span>
+                                <button onclick="openPersonaModal('${{acc.id}}')" class="rd-pill-white h-7 px-3 text-[12px] font-medium">
+                                    AI 人設與覆盤
                                 </button>
                             </div>
-                            <div class="flex items-center gap-1.5">
-                                <button onclick="openEditAccountModal('${{acc.id}}')" class="text-gray-400 hover:text-white px-2 py-1 text-xs">
-                                    <span>⚙️ 編輯</span>
-                                </button>
-                                <button onclick="deleteAccount('${{acc.id}}', '${{escapeForJs(acc.name)}}')" class="text-red-400 hover:text-red-300 px-2 py-1 text-xs">
-                                    <span>🗑️ 刪除</span>
-                                </button>
+                            <div class="flex items-center gap-2 text-[12px]">
+                                <button onclick="openEditAccountModal('${{acc.id}}')" class="text-black/50 hover:text-[#0b0b0b] transition">編輯</button>
+                                <button onclick="deleteAccount('${{acc.id}}', '${{escapeForJs(acc.name)}}')" class="text-rose-600/80 hover:text-rose-700 transition">刪除</button>
                             </div>
                         </div>
                     </div>
